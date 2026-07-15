@@ -1,0 +1,16 @@
+{
+  "name": "mand-photo-app",
+  "version": "1.0.0",
+  "description": "The shared, online version of the photo database: a Cloudflare Worker serves the app, **D1** (database) holds the daily log and photo records, and **R2** (file storage) holds the photographs. Photos uploaded from any device are visible to everyone with the link. Uploading and deleting require the owner key; viewing does not.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "docx": "^9.7.1"
+  }
+}

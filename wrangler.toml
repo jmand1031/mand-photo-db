@@ -1,0 +1,17 @@
+name = "mand-photo-db"
+main = "src/worker.js"
+compatibility_date = "2026-07-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mand-restoration-photos"
+database_id = "8574a10b-5790-49d0-83a9-7c39aa88105f"
+
+[[r2_buckets]]
+binding = "PHOTOS_BUCKET"
+bucket_name = "mand-restoration-photos"

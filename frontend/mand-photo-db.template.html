@@ -1,0 +1,1245 @@
+<title>Mand Restoration Photograph Database</title>
+<style>
+  :root{
+    --ground:#F3F1EC; --panel:#FFFFFF; --panel2:#EBE8E1;
+    --ink:#211F1B; --muted:#6B675E; --faint:#8F8B81;
+    --line:#DDD9D0; --line2:#CBC7BD;
+    --accent:#D96B1F; --accent-ink:#A44F12; --accent-soft:#F6E3D3;
+    --data1:#2C64B4; --data1-soft:#DCE7F5;
+    --chip:#EFEDE7; --shadow:0 1px 3px rgba(33,31,27,.08);
+    --sel:#211F1B;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#141517; --panel:#1E2023; --panel2:#26282C;
+      --ink:#E9E7E1; --muted:#9B978D; --faint:#7C786F;
+      --line:#33363B; --line2:#42454B;
+      --accent:#E8853B; --accent-ink:#F0A468; --accent-soft:#3A2A1B;
+      --data1:#4E86C8; --data1-soft:#22314A;
+      --chip:#2A2C30; --shadow:0 1px 3px rgba(0,0,0,.4);
+      --sel:#E9E7E1;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#141517; --panel:#1E2023; --panel2:#26282C;
+    --ink:#E9E7E1; --muted:#9B978D; --faint:#7C786F;
+    --line:#33363B; --line2:#42454B;
+    --accent:#E8853B; --accent-ink:#F0A468; --accent-soft:#3A2A1B;
+    --data1:#4E86C8; --data1-soft:#22314A;
+    --chip:#2A2C30; --shadow:0 1px 3px rgba(0,0,0,.4);
+    --sel:#E9E7E1;
+  }
+  :root[data-theme="light"]{
+    --ground:#F3F1EC; --panel:#FFFFFF; --panel2:#EBE8E1;
+    --ink:#211F1B; --muted:#6B675E; --faint:#8F8B81;
+    --line:#DDD9D0; --line2:#CBC7BD;
+    --accent:#D96B1F; --accent-ink:#A44F12; --accent-soft:#F6E3D3;
+    --data1:#2C64B4; --data1-soft:#DCE7F5;
+    --chip:#EFEDE7; --shadow:0 1px 3px rgba(33,31,27,.08);
+    --sel:#211F1B;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--ground); color:var(--ink);
+    font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .disp{font-family:"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+    font-weight:700; letter-spacing:.02em; text-transform:uppercase;}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums;}
+
+  /* ---------- header ---------- */
+  header{
+    background:var(--panel); border-bottom:1px solid var(--line);
+    padding:0;
+  }
+  .hazard{height:6px;
+    background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,var(--ink) 14px 28px);
+    opacity:.92;}
+  .head-inner{max-width:1280px;margin:0 auto;padding:18px 24px 14px;
+    display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  .head-inner h1{margin:0;font-size:clamp(22px,3vw,30px);letter-spacing:.04em;text-wrap:balance;}
+  .head-inner h1 .co{color:var(--accent-ink)}
+  .head-sub{color:var(--muted);font-size:13px;}
+  .head-proj{margin-left:auto;text-align:right;font-size:12.5px;color:var(--muted);}
+  .head-proj b{color:var(--ink);display:block;font-size:13.5px;}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 24px 60px;
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;}
+  @media (max-width: 980px){ .wrap{grid-template-columns:1fr} }
+  .col{display:flex;flex-direction:column;gap:20px;min-width:0;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    box-shadow:var(--shadow);overflow:hidden;}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);}
+  .card-h .t{font-size:15px;letter-spacing:.06em;}
+  .card-h .sub{color:var(--muted);font-size:12px;margin-left:auto;}
+  .card-b{padding:16px;}
+
+  .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+
+  /* ---------- calendar ---------- */
+  .cal-nav{display:flex;align-items:center;gap:8px;}
+  .cal-nav button{
+    border:1px solid var(--line2);background:var(--panel);color:var(--ink);
+    width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:14px;line-height:1;}
+  .cal-nav button:hover{background:var(--panel2)}
+  .cal-nav button:disabled{opacity:.35;cursor:default}
+  .cal-nav .m{min-width:130px;text-align:center;font-size:16px;letter-spacing:.05em;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cal-dow{font-size:10.5px;letter-spacing:.1em;color:var(--faint);text-align:center;
+    padding:4px 0 6px;font-weight:600;text-transform:uppercase;}
+  .cal-cell{
+    position:relative;border:1px solid var(--line);border-radius:5px;background:var(--panel);
+    min-height:74px;padding:5px 6px;display:flex;flex-direction:column;gap:2px;
+    font-size:11.5px;color:var(--muted);
+  }
+  .cal-cell.blank{border-color:transparent;background:transparent}
+  .cal-cell.off{background:var(--panel2);opacity:.62}
+  .cal-cell.work{cursor:pointer;transition:border-color .12s, transform .12s;}
+  .cal-cell.work:hover{border-color:var(--accent)}
+  .cal-cell.work:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .cal-cell.selected{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel);}
+  .cal-cell .dn{font-size:12.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:4px;}
+  .cal-cell .dn svg{width:13px;height:13px;flex:none}
+  .cal-cell .cost{font-size:10.5px;color:var(--muted)}
+  .cal-cell .pc{position:absolute;right:5px;bottom:5px;display:flex;align-items:center;gap:3px;
+    font-size:10px;color:var(--accent-ink);font-weight:600;}
+  .cal-cell .pc::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent);display:inline-block}
+  .cal-cell.hl{background:var(--data1-soft);}
+  .upl-btn{margin-left:14px;border:1px solid var(--accent);color:var(--accent-ink);background:transparent;
+    border-radius:6px;padding:4px 10px;font:600 11.5px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    cursor:pointer;white-space:nowrap}
+  .upl-btn:hover{background:var(--accent);color:#fff}
+  .head-proj select{font:inherit;font-weight:700;color:var(--ink);background:transparent;
+    border:1px solid var(--line);border-radius:6px;padding:2px 6px;max-width:100%;cursor:pointer;text-align:right}
+  .head-proj select:disabled{border-color:transparent;appearance:none;-webkit-appearance:none;
+    cursor:default;padding:0;opacity:1;color:var(--ink)}
+  .upl-b{display:inline-block;background:var(--accent);color:#fff;font-size:9px;font-weight:700;
+    letter-spacing:.06em;border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+  .lb-rm{margin-top:10px;border:1px solid #b3423a;color:#b3423a;background:transparent;border-radius:6px;
+    padding:5px 10px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer}
+  .lb-rm:hover{background:#b3423a;color:#fff}
+  .df{position:fixed;inset:0;background:rgba(20,18,14,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+  .df[hidden]{display:none}
+  .df-card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:12px;
+    padding:20px 22px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto}
+  .df-card h3{margin:0 0 2px;font-size:17px}
+  .df-sub{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
+  .df-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:10px}
+  .df-card label{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .df-card input,.df-card select,.df-card textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;
+    padding:7px 9px;font:400 14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);
+    background:var(--ground);border:1px solid var(--line2);border-radius:7px}
+  .df-card input:disabled{color:var(--muted);background:var(--panel2)}
+  .df-card textarea{resize:vertical}
+  .df-wide{margin-bottom:10px}
+  .df-pair{display:flex;gap:8px}
+  .df-pct{display:flex;align-items:center;gap:12px;margin-top:6px}
+  .df-pct input{flex:1;padding:0;accent-color:var(--accent)}
+  .df-pct b{font-size:15px;min-width:44px;text-align:right}
+  .df-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .df-actions button{padding:8px 16px;border-radius:8px;font:700 13px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer}
+  #dfCancel{background:transparent;border:1px solid var(--line2);color:var(--muted)}
+  #dfSave{background:var(--accent);border:0;color:#fff}
+  @media (max-width:520px){ .df-grid{grid-template-columns:1fr} }
+  .df-lbl{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .df-mat{margin-top:4px}
+  .df-add{margin-top:6px;background:transparent;border:1px dashed var(--line2);color:var(--accent-ink);
+    border-radius:7px;padding:5px 10px;font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer}
+  .df-add:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .sn{position:relative;border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:var(--ground)}
+  .sn.empty{border-style:dashed;background:transparent}
+  .sn[role="button"]{cursor:pointer}
+  .sn[role="button"]:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .sn p{margin:0;font-size:13.5px;line-height:1.55;white-space:pre-wrap}
+  .sn-ph{color:var(--faint);font-style:italic}
+  .sn-hint{position:absolute;top:8px;right:12px;font-size:11px;color:var(--faint)}
+  .sn[role="button"]:hover .sn-hint{color:var(--accent-ink)}
+  .sn-edit textarea,.sn-edit input{display:block;width:100%;box-sizing:border-box;margin-bottom:8px;
+    padding:8px 10px;font:400 13.5px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);
+    background:var(--ground);border:1px solid var(--line2);border-radius:7px;resize:vertical}
+  .sn-edit .df-actions{margin-top:2px}
+  .sn-edit #snSave{background:var(--accent);border:0;color:#fff}
+  .sn-edit #snCancel{background:transparent;border:1px solid var(--line2);color:var(--muted)}
+  .cal-legend{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .cal-legend span{display:inline-flex;align-items:center;gap:5px}
+  .k-photo{width:7px;height:7px;border-radius:2px;background:var(--accent);display:inline-block}
+  .k-match{width:11px;height:11px;border-radius:3px;background:var(--data1-soft);border:1px solid var(--data1);display:inline-block}
+
+  /* ---------- day detail ---------- */
+  .day-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px;}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:9px 11px;}
+  .stat .v{font-size:19px;font-weight:600;line-height:1.2;margin-top:2px;display:flex;align-items:center;gap:7px;}
+  .stat .v svg{width:20px;height:20px}
+  .stat .l{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+  .stat .s{font-size:11px;color:var(--muted);margin-top:1px}
+  .crew-row{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px;}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:99px;
+    padding:2.5px 10px;font-size:12px;color:var(--ink);}
+  .chip.sub{border-style:dashed;color:var(--muted)}
+  .notes{font-size:13.5px;color:var(--muted);margin:0 0 14px;max-width:62ch;}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .ph{border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel2);
+    cursor:pointer;padding:0;text-align:left;color:inherit;font:inherit;display:block;width:100%;}
+  .ph:hover{border-color:var(--accent)}
+  .ph:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
+  .ph .cap{padding:6px 8px 7px;font-size:11.5px;line-height:1.35;color:var(--muted);}
+  .ph .cap b{display:block;color:var(--ink);font-weight:600;font-size:12px;}
+  .ph .cap .d{color:var(--accent-ink);font-size:10.5px;font-weight:600;}
+  .empty{color:var(--faint);font-size:13px;font-style:italic;}
+
+  /* ---------- chat ---------- */
+  .chat-box{display:flex;flex-direction:column;height:380px;}
+  .chat-log{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:88%;padding:8px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;}
+  @media (prefers-reduced-motion: no-preference){
+    .msg{animation:pop .18s ease-out}
+    @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  }
+  .msg.user{align-self:flex-end;background:var(--accent-soft);color:var(--ink);border:1px solid var(--line);}
+  .msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);}
+  .msg.bot b{font-weight:600}
+  .chat-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px;}
+  .sugg{border:1px solid var(--line2);background:var(--panel);color:var(--muted);
+    border-radius:99px;padding:3px 11px;font-size:11.5px;cursor:pointer;}
+  .sugg:hover{color:var(--ink);border-color:var(--accent)}
+  .chat-in{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);}
+  .chat-in input{flex:1;border:1px solid var(--line2);border-radius:6px;background:var(--panel);
+    color:var(--ink);padding:8px 12px;font:inherit;font-size:13.5px;}
+  .chat-in input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
+  .chat-in button{border:none;background:var(--accent);color:#fff;border-radius:6px;
+    padding:8px 16px;font-weight:600;font-size:13px;cursor:pointer;letter-spacing:.03em;}
+  .chat-in button:hover{filter:brightness(1.06)}
+  .chat-in button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}
+
+  /* ---------- report ---------- */
+  .rep-title{font-size:13.5px;color:var(--ink);font-weight:600;}
+  .rep-scope{font-size:12px;color:var(--muted);}
+  .rep-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px;}
+  .chart-h{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;}
+  .chart-h .ct{font-size:12px;font-weight:600;color:var(--ink);}
+  .chart-h .cu{font-size:11px;color:var(--faint)}
+  .tgl{margin-left:auto;border:1px solid var(--line2);background:var(--panel);color:var(--muted);
+    border-radius:5px;padding:2px 9px;font-size:11px;cursor:pointer;}
+  .tgl:hover{color:var(--ink)}
+  .chart-wrap{position:relative;}
+  .chart-wrap svg{display:block;width:100%;height:auto}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--ground);
+    font-size:11.5px;padding:4px 8px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-110%);
+    opacity:0;transition:opacity .1s;z-index:5;}
+  .tip.on{opacity:1}
+  .rep-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+  .rep-table th{ text-align:left;color:var(--faint);font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;font-size:10px;padding:4px 8px;border-bottom:1px solid var(--line);}
+  .rep-table td{padding:4px 8px;border-bottom:1px solid var(--line);color:var(--muted);}
+  .rep-table td:first-child{color:var(--ink)}
+  .rep-table .num{text-align:right}
+  .tbl-scroll{overflow-x:auto}
+  .rep-crew{margin:12px 0 2px;}
+  .rep-photos{margin-top:14px;}
+  .rep-photos .photo-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));}
+  .day-links{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;}
+  .dlink{border:1px solid var(--data1);background:var(--data1-soft);color:var(--ink);
+    border-radius:5px;padding:2px 9px;font-size:11.5px;cursor:pointer;font-weight:600;}
+  .dlink:hover{filter:brightness(1.05)}
+
+  /* ---------- lightbox ---------- */
+  .lb{position:fixed;inset:0;background:rgba(15,14,12,.82);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:24px;}
+  .lb.on{display:flex}
+  .lb-card{background:var(--panel);border-radius:8px;max-width:640px;width:100%;overflow:hidden;
+    border:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 48px);}
+  .lb-card img{width:100%;max-height:48vh;object-fit:contain;background:#000;display:block;flex-shrink:0;}
+  .lb-meta{padding:12px 16px 14px;overflow-y:auto;}
+  #lbDesc p{margin:6px 0 0;font-size:13.5px;line-height:1.55;white-space:pre-wrap}
+  #lbDesc textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;
+    font:400 13.5px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);
+    background:var(--ground);border:1px solid var(--line2);border-radius:7px;resize:vertical}
+  .lb-editd{margin-top:8px;background:transparent;border:1px dashed var(--line2);color:var(--accent-ink);
+    border-radius:6px;padding:3px 9px;font:600 11.5px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer}
+  .lb-editd:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .lbm-title{font:700 10.5px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);margin:12px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+  .lbm-grid{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;align-items:center}
+  .lbm-grid svg{width:15px;height:15px;vertical-align:-2.5px;color:var(--muted)}
+  .lbm-notes{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .lbm-notes b{color:var(--ink);font-size:12.5px;font-weight:600}
+  .lb-meta b{font-size:15px}
+  .lb-meta .d{color:var(--accent-ink);font-size:12px;font-weight:600;margin:2px 0 4px;}
+  .lb-meta .tags{margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;}
+  .lb-close{position:absolute;top:14px;right:18px;background:none;border:none;color:#fff;
+    font-size:26px;cursor:pointer;line-height:1;}
+  footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--faint);font-size:11.5px;}
+</style>
+
+<header>
+  <div class="hazard"></div>
+  <div class="head-inner">
+    <h1 class="disp">Mand <span class="co">Restoration</span> · Photograph Database</h1>
+    <span class="head-sub">Daily job-site log — weather · hours · spend · photos</span>
+    <div class="head-proj mono">
+      <select id="jobSel" class="mono" aria-label="Select job"></select>
+      <span id="jobAddr"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- LEFT: calendar + day detail -->
+  <div class="col">
+    <section class="card">
+      <div class="card-h">
+        <span class="t disp">Site Calendar</span>
+        <button class="upl-btn" id="uplBtn" type="button" title="Photos are sorted onto the calendar by the date they were taken">&#65291; Upload photos</button>
+        <input type="file" id="uplInput" accept="image/*" multiple hidden>
+        <div class="cal-nav" style="margin-left:auto">
+          <button id="prevM" aria-label="Previous month">‹</button>
+          <span class="m disp" id="calMonth"></span>
+          <button id="nextM" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div class="card-b">
+        <div class="cal-grid" id="calGrid" role="grid" aria-label="Job site calendar"></div>
+        <div class="cal-legend">
+          <span><span class="k-photo"></span> photos logged</span>
+          <span><span class="k-match"></span> matches assistant search</span>
+          <span>Grey days — no site work</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="dayCard">
+      <div class="card-h">
+        <span class="t disp" id="dayTitle">Day Log</span>
+        <a id="dayExport" class="upl-btn" style="text-decoration:none" hidden
+           title="Download this day as a Word status update">&#8595; Word report</a>
+        <span class="sub mono" id="dayPhase" style="margin-left:auto"></span>
+      </div>
+      <div class="card-b" id="dayBody"></div>
+    </section>
+  </div>
+
+  <!-- RIGHT: chatbot + report -->
+  <div class="col">
+    <section class="card">
+      <div class="card-h">
+        <span class="t disp">Site Assistant</span>
+        <span class="sub">ask about photos, days, costs, crew, weather</span>
+      </div>
+      <div class="chat-box">
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chat-sugg" id="chatSugg"></div>
+        <form class="chat-in" id="chatForm">
+          <input id="chatInput" type="text" placeholder='Try “show me the drywall photos” or “what did we spend in week 2?”'
+                 aria-label="Ask the site assistant" autocomplete="off">
+          <button type="submit">Ask</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <span class="t disp">Report</span>
+        <span class="sub" id="repScope"></span>
+      </div>
+      <div class="card-b" id="repBody"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Sample dataset for demonstration — photographs are internet placeholder images (LoremFlickr / Flickr CC).
+  Click any calendar day for its log; ask the assistant to build a filtered report.
+  Photos you upload are auto-sorted by date taken and saved in this browser only — connecting a shared
+  backend (photo storage + database) makes them visible to everyone.
+</footer>
+
+<div class="df" id="dayForm" role="dialog" aria-modal="true" aria-label="Day log form" hidden>
+  <form class="df-card" id="dayFormForm">
+    <h3 class="disp" id="dfTitle">Day log</h3>
+    <p class="df-sub">Fill in the field report for this day — it's saved with the photos.</p>
+    <div class="df-grid">
+      <label>Job<input id="dfJob" disabled></label>
+      <label>Date<input id="dfDate" disabled></label>
+      <label>Crew on site (comma-separated)<input id="dfCrew" placeholder="Jeremy, Marcus, Sofia"></label>
+      <label>Hours worked<input id="dfHours" type="number" min="0" max="24" step="0.5"></label>
+      <label>Weather<select id="dfWeather">
+        <option value="sunny">Sunny</option><option value="partly">Partly cloudy</option>
+        <option value="cloudy">Overcast</option><option value="rain">Rain</option><option value="storm">Storm</option>
+      </select></label>
+      <label>High / Low &deg;F<span class="df-pair">
+        <input id="dfHi" type="number" placeholder="High"><input id="dfLo" type="number" placeholder="Low"></span></label>
+    </div>
+    <div class="df-wide"><span class="df-lbl">Materials used — what &amp; how much</span>
+      <div id="dfMats"></div>
+      <button type="button" id="dfAddMat" class="df-add">&#65291; Add material</button>
+    </div>
+    <label class="df-wide">Work done today<textarea id="dfNotes" rows="3"
+      placeholder="What got done — pre-filled from your photo names"></textarea></label>
+    <label class="df-wide">Next steps<textarea id="dfNext" rows="2"
+      placeholder="What happens next on this job"></textarea></label>
+    <div class="df-grid">
+      <label>Issues identified<textarea id="dfIss" rows="2"></textarea></label>
+      <label>Potential change order<textarea id="dfCo" rows="2"></textarea></label>
+      <label>Successes<textarea id="dfSuc" rows="2"></textarea></label>
+      <label>Failures<textarea id="dfFal" rows="2"></textarea></label>
+      <label>Risks<textarea id="dfRsk" rows="2"></textarea></label>
+      <label>Opportunities<textarea id="dfOpp" rows="2"></textarea></label>
+    </div>
+    <label class="df-wide">How far along is the job? (estimated)<span class="df-pct">
+      <input id="dfPct" type="range" min="0" max="100" step="1"><b id="dfPctV" class="mono">0%</b></span></label>
+    <div class="df-actions">
+      <button type="button" id="dfCancel">Cancel</button>
+      <button type="submit" id="dfSave">Save day &amp; upload</button>
+    </div>
+  </form>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photograph viewer">
+  <button class="lb-close" id="lbClose" aria-label="Close">×</button>
+  <div class="lb-card">
+    <img id="lbImg" alt="">
+    <div class="lb-meta">
+      <b id="lbCap"></b>
+      <div class="d mono" id="lbDay"></div>
+      <div id="lbDesc"></div>
+      <div class="tags" id="lbTags"></div>
+      <div id="lbDayMeta"></div>
+      <button id="lbRm" class="lb-rm" type="button" hidden>Remove this uploaded photo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ PHOTO ASSETS (base64, embedded) ============ */
+const PHOTOS = __PHOTO_DATA__;
+
+/* ============ WEATHER ICONS ============ */
+const WICON = {
+  sunny:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg>',
+  partly: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="3" fill="currentColor" stroke="none"/><path d="M8.5 2.8v1.4M2.8 8.5h1.4M4.5 4.5l1 1"/><path d="M9 17.5a4.5 4.5 0 0 1 8.6-1.8A3.2 3.2 0 0 1 17.5 22H11a2.8 2.8 0 0 1-2-4.5z" fill="var(--panel)" /></svg>',
+  cloudy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 16 8.3 4.3 4.3 0 0 1 17.8 18z"/></svg>',
+  rain:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 16 5.3 4.3 4.3 0 0 1 17.8 15z"/><path d="M8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/></svg>',
+  storm:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 16 4.3 4.3 4.3 0 0 1 17.8 14z"/><path d="M12.5 14.5 10 19h3l-1.8 4"/></svg>'
+};
+const WLABEL = {sunny:'Sunny', partly:'Partly cloudy', cloudy:'Overcast', rain:'Rain showers', storm:'Thunderstorms'};
+
+/* ============ DAILY LOG DATA ============ */
+/* photos: [imgKey, caption, tags[]] */
+const DAYS = [
+ {d:'2026-06-01', w:['sunny',78,61], h:9,  c:2140, crew:['Jeremy','Sofia','Marcus','Dana'], phase:'Demolition',
+  notes:'Kickoff. Interior demo of kitchen and rear bath; salvage of original trim tagged and stored.',
+  ph:[['p10','Kitchen gutted to studs',['demolition','interior','kitchen']],
+      ['p16','Tool staging in the garage',['tools','staging']]]},
+ {d:'2026-06-02', w:['partly',75,60], h:8, c:1860, crew:['Jeremy','Sofia','Marcus'], phase:'Demolition',
+  notes:'Plaster removal upstairs; dumpster swap at noon.',
+  ph:[['p10','Second-floor plaster tear-out',['demolition','interior']]]},
+ {d:'2026-06-03', w:['rain',66,58], h:5, c:1120, crew:['Jeremy','Dana'], phase:'Demolition',
+  notes:'Rain day — interior-only work. Sorted salvage lumber, capped open plumbing.',
+  ph:[['p9','Capping the old supply lines',['plumbing','interior']]]},
+ {d:'2026-06-04', w:['partly',72,59], h:9, c:2310, crew:['Jeremy','Sofia','Marcus','Dana'], phase:'Demolition',
+  notes:'Demo complete. Scaffolding delivery staged for exterior work.',
+  ph:[['p3','Scaffolding going up on the north face',['scaffolding','exterior']],
+      ['p15','Ladder work at the porch eave',['exterior','porch']]]},
+ {d:'2026-06-05', w:['sunny',80,62], h:8, c:1980, crew:['Jeremy','Marcus','Ty'], phase:'Structural',
+  notes:'Sistered floor joists in the dining room; sill repair at the east wall.',
+  ph:[['p7','New joists alongside the 1926 originals',['framing','carpentry','structural']]]},
+ {d:'2026-06-06', w:['sunny',83,64], h:6, c:1440, crew:['Sofia','Ty'], phase:'Structural',
+  notes:'Saturday half-crew. Beam pocket prep and hardware install.',
+  ph:[['p11','Beam pocket cut and cleaned',['carpentry','structural']]]},
+
+ {d:'2026-06-08', w:['sunny',85,66], h:10, c:3420, crew:['Jeremy','Marcus','Ty','Alvarez Roofing'], phase:'Roofing',
+  notes:'Roof tear-off begins with Alvarez Roofing. Decking better than feared — 20% replacement.',
+  ph:[['p6','Tear-off underway on the south slope',['roofing','exterior']],
+      ['p3','Scaffold access to the ridge',['scaffolding','roofing','exterior']]]},
+ {d:'2026-06-09', w:['sunny',87,68], h:10, c:3680, crew:['Jeremy','Marcus','Alvarez Roofing'], phase:'Roofing',
+  notes:'New decking and underlayment complete; shingles started. Hottest day so far.',
+  ph:[['p6','Underlayment down before the heat peaked',['roofing','exterior']]]},
+ {d:'2026-06-10', w:['storm',74,63], h:4, c:980, crew:['Jeremy','Dana'], phase:'Roofing',
+  notes:'Storm cells after lunch — roof tarped by 1pm, crew released. Interior layout work only.',
+  ph:[['p16','Weather-day tool maintenance',['tools','interior']]]},
+ {d:'2026-06-11', w:['partly',76,62], h:9, c:3150, crew:['Jeremy','Marcus','Alvarez Roofing'], phase:'Roofing',
+  notes:'Shingles complete on main house; porch roof remains.',
+  ph:[['p6','Main roof shingled and flashed',['roofing','exterior']]]},
+ {d:'2026-06-12', w:['sunny',79,63], h:9, c:2540, crew:['Jeremy','Sofia','Marcus','Dana'], phase:'Masonry',
+  notes:'Chimney repoint above the roofline; brick match approved by owner.',
+  ph:[['p8','Repointing the chimney stack',['masonry','brick','exterior','chimney']],
+      ['p15','Staging for the chimney work',['scaffolding','exterior']]]},
+ {d:'2026-06-13', w:['partly',77,61], h:6, c:1380, crew:['Sofia','Dana'], phase:'Masonry',
+  notes:'Saturday. Foundation crack injection and porch pier caps.',
+  ph:[['p8','Porch pier brickwork repaired',['masonry','brick','porch','exterior']]]},
+
+ {d:'2026-06-15', w:['sunny',81,64], h:9, c:2870, crew:['Jeremy','Ty','Dana'], phase:'Systems',
+  notes:'Rough plumbing: new supply manifold, kitchen and bath rough-in.',
+  ph:[['p9','New PEX manifold in the basement',['plumbing','systems','interior']]]},
+ {d:'2026-06-16', w:['partly',78,63], h:9, c:2760, crew:['Jeremy','Ty','Marcus'], phase:'Systems',
+  notes:'Electrical rough-in day one; panel upgrade scheduled with utility.',
+  ph:[['p1','Rough-in work in open walls',['systems','electrical','interior']]]},
+ {d:'2026-06-17', w:['cloudy',72,60], h:8, c:2210, crew:['Jeremy','Ty'], phase:'Systems',
+  notes:'Electrical rough-in complete. Inspection booked for Friday.',
+  ph:[['p16','Circuits labeled at the new panel',['systems','electrical','tools']]]},
+ {d:'2026-06-18', w:['rain',65,57], h:7, c:1690, crew:['Jeremy','Sofia','Dana'], phase:'Windows',
+  notes:'Rainy — perfect shop day. Original sash restoration: reglazing and weight repair.',
+  ph:[['p14','Original sash stripped for reglazing',['windows','restoration','shop']]]},
+ {d:'2026-06-19', w:['partly',73,60], h:8, c:2050, crew:['Jeremy','Sofia','Marcus'], phase:'Windows',
+  notes:'Rough-in inspections PASSED. Restored sashes rehung in front elevation.',
+  ph:[['p14','First restored window back in its frame',['windows','restoration','exterior']]]},
+ {d:'2026-06-20', w:['sunny',79,62], h:6, c:1520, crew:['Marcus','Dana'], phase:'Insulation',
+  notes:'Saturday. Dense-pack insulation in exterior walls; attic air sealing.',
+  ph:[['p1','Wall cavities packed and ready to close',['insulation','interior']]]},
+
+ {d:'2026-06-22', w:['sunny',82,65], h:10, c:3240, crew:['Jeremy','Sofia','Marcus','Dana','Ty'], phase:'Drywall',
+  notes:'Full crew. Drywall hung in kitchen, baths, and upstairs bedrooms — 74 sheets.',
+  ph:[['p4','Kitchen walls closed up',['drywall','interior','kitchen']],
+      ['p1','Board stock staged upstairs',['drywall','interior']]]},
+ {d:'2026-06-23', w:['partly',80,64], h:9, c:2680, crew:['Jeremy','Sofia','Dana'], phase:'Drywall',
+  notes:'Tape and first coat throughout. Plaster skim in the parlor to match original texture.',
+  ph:[['p4','First coat of mud on the long wall',['drywall','interior']]]},
+ {d:'2026-06-24', w:['sunny',84,66], h:8, c:2140, crew:['Sofia','Dana'], phase:'Drywall',
+  notes:'Second coat and sanding. Site vacuumed for finish trades.',
+  ph:[['p4','Sanded and ready for primer',['drywall','interior']]]},
+ {d:'2026-06-25', w:['sunny',86,68], h:9, c:2890, crew:['Jeremy','Sofia','Marcus'], phase:'Paint',
+  notes:'Primer throughout; exterior body color started on the west face.',
+  ph:[['p5','Primer going on the new walls',['paint','interior']],
+      ['p2','West elevation in first body coat',['paint','exterior']]]},
+ {d:'2026-06-26', w:['partly',81,65], h:9, c:2760, crew:['Jeremy','Sofia','Marcus'], phase:'Paint',
+  notes:'Exterior body coat complete; trim color test patches for owner review.',
+  ph:[['p5','Cutting in the trim color',['paint','exterior','trim']]]},
+ {d:'2026-06-27', w:['sunny',83,66], h:6, c:1590, crew:['Sofia','Ty'], phase:'Tile',
+  notes:'Saturday. Bath floor tile — hex mosaic matched to a 1926 fragment found during demo.',
+  ph:[['p12','Hex mosaic going down in the main bath',['tile','bath','interior','restoration']]]},
+
+ {d:'2026-06-29', w:['sunny',85,67], h:9, c:3080, crew:['Jeremy','Marcus','Dana','Ty'], phase:'Flooring',
+  notes:'Red oak floors sanded; first coat of finish in bedrooms.',
+  ph:[['p13','Original oak coming back to life',['flooring','interior','restoration']]]},
+ {d:'2026-06-30', w:['partly',82,66], h:8, c:2420, crew:['Jeremy','Marcus','Dana'], phase:'Flooring',
+  notes:'Finish coats two and three. Month closes on schedule, 2% under budget.',
+  ph:[['p13','Final coat curing in the parlor',['flooring','interior']]]},
+
+ {d:'2026-07-01', w:['sunny',84,66], h:9, c:2660, crew:['Jeremy','Sofia','Dana'], phase:'Trim',
+  notes:'Salvaged casing reinstalled downstairs; new-milled matches upstairs.',
+  ph:[['p11','Original casing back around the parlor door',['trim','carpentry','interior','restoration']]]},
+ {d:'2026-07-02', w:['sunny',86,68], h:9, c:2710, crew:['Jeremy','Sofia','Marcus'], phase:'Trim',
+  notes:'Built-ins scribed and set in the dining room; crown complete.',
+  ph:[['p7','Scribing the dining room built-ins',['trim','carpentry','interior']]]},
+ {d:'2026-07-03', w:['partly',83,67], h:6, c:1480, crew:['Sofia','Dana'], phase:'Kitchen',
+  notes:'Half day before the holiday. Cabinet boxes set and leveled.',
+  ph:[['p2','Cabinet run set against the new wall',['kitchen','interior','cabinets']]]},
+ {d:'2026-07-06', w:['sunny',88,70], h:9, c:3350, crew:['Jeremy','Sofia','Marcus','Ty'], phase:'Kitchen',
+  notes:'Counters templated; appliance rough connections; tile backsplash begun.',
+  ph:[['p12','Backsplash tile above the range wall',['tile','kitchen','interior']]]},
+ {d:'2026-07-07', w:['storm',76,65], h:5, c:1240, crew:['Jeremy','Dana'], phase:'Kitchen',
+  notes:'Afternoon storms. Interior punch-list walk with the owner.',
+  ph:[['p16','Punch-list kit staged by the door',['tools','punchlist','interior']]]},
+ {d:'2026-07-08', w:['sunny',85,68], h:9, c:2980, crew:['Jeremy','Sofia','Marcus','Dana'], phase:'Paint',
+  notes:'Final interior color coats; exterior trim color approved and started.',
+  ph:[['p5','Final trim color on the porch',['paint','exterior','porch','trim']]]},
+ {d:'2026-07-09', w:['sunny',87,69], h:8, c:2440, crew:['Jeremy','Marcus','Ty'], phase:'Exterior',
+  notes:'Scaffold down. Gutters hung, porch ceiling beadboard finished.',
+  ph:[['p15','Last scaffold section coming down',['scaffolding','exterior','porch']]]},
+ {d:'2026-07-10', w:['partly',84,68], h:7, c:1860, crew:['Jeremy','Sofia','Dana'], phase:'Punch list',
+  notes:'Hardware, registers, and door adjustment. Final clean scheduled Monday.',
+  ph:[['p2','Front elevation, nearly ready for reveal',['exterior','punchlist']]]}
+];
+
+/* ============ HELPERS ============ */
+const $ = s => document.querySelector(s);
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmt$ = n => '$'+n.toLocaleString('en-US');
+const dayMap = {}; DAYS.forEach(x=>dayMap[x.d]=x);
+const parseD = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const niceDate = s => { const dt=parseD(s); return MONTHS[dt.getMonth()]+' '+dt.getDate()+', '+dt.getFullYear(); };
+const shortDate = s => { const dt=parseD(s); return MONTHS[dt.getMonth()].slice(0,3)+' '+dt.getDate(); };
+const JOBS = __JOBS_DATA__;
+const CURRENT_JOB = '__CURRENT_JOB__';
+const REMOTE = __REMOTE__;   // true when served by the Worker (shared database)
+const CREW_ALL = [...new Set(DAYS.flatMap(x=>x.crew))];
+const TOTAL_DAYS = DAYS.length ? Math.max.apply(null, DAYS.map(x=>x.n)) : 90;
+const allPhotos = () => DAYS.flatMap(day => day.ph.map(p=>({day,img:p[0],cap:p[1],tags:p[2],up:p[3]||0,desc:p[4]||''})));
+
+/* ============ STATE ============ */
+let selected = DAYS[0].d;
+let curMonth = parseD(selected).getMonth();
+let highlight = new Set();  // dates matched by assistant
+
+/* ============ CALENDAR ============ */
+const MONTHS_AVAIL=[...new Set(DAYS.map(x=>parseD(x.d).getMonth()))].sort((a,b)=>a-b);
+function renderCal(){
+  $('#calMonth').textContent = MONTHS[curMonth]+' 2026';
+  $('#prevM').disabled = curMonth<=MONTHS_AVAIL[0];
+  $('#nextM').disabled = curMonth>=MONTHS_AVAIL[MONTHS_AVAIL.length-1];
+  const g=$('#calGrid'); g.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{
+    const e=document.createElement('div'); e.className='cal-dow'; e.textContent=d; g.appendChild(e);
+  });
+  const first=new Date(2026,curMonth,1), nDays=new Date(2026,curMonth+1,0).getDate();
+  for(let i=0;i<first.getDay();i++){const e=document.createElement('div');e.className='cal-cell blank';g.appendChild(e);}
+  for(let d=1;d<=nDays;d++){
+    const key='2026-'+String(curMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const rec=dayMap[key];
+    const cell=document.createElement(rec?'button':'div');
+    cell.className='cal-cell '+(rec?'work':'off');
+    if(rec){
+      cell.type='button';
+      if(key===selected) cell.classList.add('selected');
+      if(highlight.has(key)) cell.classList.add('hl');
+      cell.setAttribute('aria-label', niceDate(key)+', '+rec.phase+', '+fmt$(rec.c)+', '+rec.p+'% complete, '+rec.ph.length+' photos');
+      cell.innerHTML =
+        '<span class="dn">'+d+' <span style="color:var(--muted)">'+WICON[rec.w[0]]+'</span>'+
+          '<span class="mono" style="margin-left:auto;font-size:9.5px;color:var(--accent-ink);font-weight:600">'+rec.p+'%</span></span>'+
+        '<span class="cost mono">'+fmt$(rec.c)+'</span>'+
+        '<span class="cost mono">'+rec.h+' hrs</span>'+
+        (rec.ph.length?'<span class="pc">'+rec.ph.length+'</span>':'');
+      cell.addEventListener('click',()=>{ selectDay(key); });
+    } else {
+      cell.innerHTML='<span class="dn" style="color:var(--faint)">'+d+'</span>';
+    }
+    g.appendChild(cell);
+  }
+}
+
+/* ============ DAY DETAIL ============ */
+function selectDay(key, scroll){
+  selected=key;
+  const dt=parseD(key);
+  if(dt.getMonth()!==curMonth){ curMonth=dt.getMonth(); }
+  renderCal(); renderDay();
+  if(scroll) $('#dayCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function renderDay(){
+  const r=dayMap[selected];
+  $('#dayTitle').textContent = niceDate(selected);
+  $('#dayPhase').textContent = 'Day '+r.n+' of '+TOTAL_DAYS+' — '+r.phase;
+  const ex=$('#dayExport');
+  if(ex){ ex.hidden=!REMOTE; ex.href='/export?job='+encodeURIComponent(CURRENT_JOB)+'&d='+selected; }
+  const crewChips = r.crew.map(c=>'<span class="chip'+(c.includes(' ')?' sub':'')+'">'+c+'</span>').join('');
+  const photos = r.ph.length ? r.ph.map((p,i)=>photoCard(r,p,'day'+i)).join('')
+    : '<p class="empty">No photographs logged this day.</p>';
+  $('#dayBody').innerHTML =
+    '<div class="day-stats">'+
+      '<div class="stat"><span class="l">Weather</span><span class="v" style="color:var(--data1)">'+WICON[r.w[0]]+
+        '<span style="color:var(--ink);font-size:15px">'+WLABEL[r.w[0]]+'</span></span>'+
+        '<span class="s mono">'+r.w[1]+'° / '+r.w[2]+'°F</span></div>'+
+      '<div class="stat"><span class="l">Time worked</span><span class="v mono">'+r.h+' hrs</span>'+
+        '<span class="s">'+r.crew.length+' on site</span></div>'+
+      '<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(r.c)+'</span>'+
+        '<span class="s">labor + materials</span></div>'+
+      '<div class="stat"><span class="l">Photos</span><span class="v mono">'+r.ph.length+'</span>'+
+        '<span class="s">logged on site</span></div>'+
+      '<div class="stat"><span class="l">Complete</span><span class="v mono">'+r.p+'%</span>'+
+        '<span class="s">day '+r.n+' of '+TOTAL_DAYS+'</span>'+
+        '<span style="display:block;height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden">'+
+        '<span style="display:block;height:100%;width:'+r.p+'%;background:var(--accent)"></span></span></div>'+
+    '</div>'+
+    '<div class="eyebrow" style="margin-bottom:6px">Crew</div>'+
+    '<div class="crew-row">'+crewChips+'</div>'+
+    '<p class="notes">'+r.notes+'</p>'+
+    (r.ns?'<div class="eyebrow" style="margin-bottom:6px">Next steps</div><p class="notes">'+r.ns+'</p>':'')+
+    (r.mat&&r.mat.length?
+      '<div class="eyebrow" style="margin-bottom:6px">Materials used</div><div class="crew-row" style="margin-bottom:12px">'+
+      r.mat.map(m=>'<span class="chip">'+m.n+(m.q?' — '+m.q:'')+'</span>').join('')+'</div>':'')+
+    (function(){
+      const fr=[['Issues identified',r.iss],['Potential change order',r.co],['Successes',r.suc],
+                ['Failures',r.fal],['Risks',r.rsk],['Opportunities',r.opp]].filter(x=>x[1]);
+      return fr.length?'<div class="eyebrow" style="margin-bottom:6px">Field report</div>'+
+        '<div style="margin-bottom:12px">'+fr.map(x=>'<p class="lbm-notes" style="margin:3px 0"><b>'+x[0]+':</b> '+x[1]+'</p>').join('')+'</div>':'';
+    })()+
+    '<div class="eyebrow" style="margin-bottom:8px">Photographs</div>'+
+    '<div class="photo-grid">'+photos+'</div>'+
+    '<div class="eyebrow" style="margin-top:14px;margin-bottom:6px">Site notes</div>'+
+    '<div id="siteNotes" class="sn'+((r.cu||(r.ct&&r.ct.length))?'':' empty')+'"'+(REMOTE?' role="button" tabindex="0" title="Click to edit"':'')+'>'+
+      (r.cu?'<p>'+r.cu+'</p>'
+        :(REMOTE?'<p class="sn-ph">Click here to add site notes, descriptions, and your own tags for this day&hellip;</p>'
+                :'<p class="sn-ph">Site notes are available in the online app.</p>'))+
+      ((r.ct&&r.ct.length)?'<div class="crew-row" style="margin-top:8px">'+r.ct.map(t=>'<span class="chip sub">#'+t+'</span>').join('')+'</div>':'')+
+      (REMOTE?'<span class="sn-hint">&#9998; edit</span>':'')+
+    '</div>';
+  bindPhotoCards($('#dayBody'));
+  if(REMOTE){
+    const sn=$('#siteNotes');
+    sn.addEventListener('click',()=>editSiteNotes(r));
+    sn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); editSiteNotes(r); } });
+  }
+}
+function photoCard(dayRec,p,uid){
+  return '<button class="ph" data-img="'+p[0]+'" data-cap="'+p[1].replace(/"/g,'&quot;')+
+    '" data-day="'+dayRec.d+'" data-tags="'+p[2].join(',')+'" data-up="'+(p[3]?1:0)+
+    '" data-desc="'+String(p[4]||'').replace(/"/g,'&quot;')+'">'+
+    '<img src="'+PHOTOS[p[0]].src+'" alt="'+p[1].replace(/"/g,'&quot;')+'" loading="lazy">'+
+    '<span class="cap"><b>'+p[1]+(p[3]?'<span class="upl-b">UPLOADED</span>':'')+
+    '</b><span class="d">'+shortDate(dayRec.d)+' · '+dayRec.phase+'</span></span></button>';
+}
+function bindPhotoCards(root){
+  root.querySelectorAll('.ph').forEach(b=>{
+    b.addEventListener('click',()=>openLB(b.dataset));
+  });
+}
+
+/* ============ LIGHTBOX ============ */
+function dayMetaHTML(r){
+  return '<div class="lbm-title">Day log &mdash; day '+r.n+' of '+TOTAL_DAYS+' &middot; '+r.phase+' &middot; '+r.p+'% complete</div>'+
+    '<div class="lbm-grid">'+
+      '<span>'+WICON[r.w[0]]+' '+WLABEL[r.w[0]]+' '+r.w[1]+'°/'+r.w[2]+'°F</span>'+
+      '<span class="mono">'+r.h+' hrs</span>'+
+      '<span class="mono">'+fmt$(r.c)+' spent</span>'+
+    '</div>'+
+    '<div class="lbm-notes"><b>Crew:</b> '+r.crew.join(', ')+'</div>'+
+    '<div class="lbm-notes"><b>Work done:</b> '+r.notes+'</div>'+
+    (r.ns?'<div class="lbm-notes"><b>Next steps:</b> '+r.ns+'</div>':'')+
+    ((r.mat&&r.mat.length)?'<div class="lbm-notes"><b>Materials:</b> '+
+      r.mat.map(m=>m.n+(m.q?' ('+m.q+')':'')).join(', ')+'</div>':'')+
+    (r.cu?'<div class="lbm-notes"><b>Site notes:</b> '+r.cu+'</div>':'');
+}
+function openLB(ds){
+  $('#lbImg').src = PHOTOS[ds.img].src;
+  $('#lbImg').alt = ds.cap;
+  $('#lbCap').textContent = ds.cap;
+  $('#lbDay').textContent = niceDate(ds.day)+' · '+dayMap[ds.day].phase+' · '+fmt$(dayMap[ds.day].c)+' spent';
+  $('#lbDesc').innerHTML =
+    (ds.desc?'<p>'+ds.desc+'</p>':'')+
+    (REMOTE?'<button type="button" class="lb-editd" id="lbEditD">&#9998; '+(ds.desc?'Edit':'Add')+' detailed description</button>':'');
+  if(REMOTE){ $('#lbEditD').onclick=()=>editPhotoDesc(ds); }
+  $('#lbTags').innerHTML = ds.tags.split(',').map(t=>'<span class="chip">'+t+'</span>').join('');
+  $('#lbDayMeta').innerHTML = dayMetaHTML(dayMap[ds.day]);
+  const rm=$('#lbRm'); rm.hidden = ds.up!=='1'; rm.dataset.img=ds.img; rm.dataset.day=ds.day;
+  $('#lb').classList.add('on');
+  $('#lbClose').focus();
+}
+function editPhotoDesc(ds){
+  if(!REMOTE || !needKey()) return;
+  $('#lbDesc').innerHTML =
+    '<textarea id="lbDescT" rows="3" placeholder="Detailed description of this photograph &mdash; what it shows, why it matters&hellip;"></textarea>'+
+    '<div class="df-actions" style="margin-top:8px"><button type="button" id="lbDescC" class="lb-editd">Cancel</button>'+
+    '<button type="button" id="lbDescS" class="lb-editd" style="border-style:solid;background:var(--accent);color:#fff;border-color:var(--accent)">Save description</button></div>';
+  $('#lbDescT').value=ds.desc||'';
+  $('#lbDescT').focus();
+  const snap={img:ds.img,cap:ds.cap,day:ds.day,tags:ds.tags,up:ds.up,desc:ds.desc||''};
+  $('#lbDescC').onclick=()=>openLB(snap);
+  $('#lbDescS').onclick=async()=>{
+    const description=$('#lbDescT').value.trim();
+    let res;
+    try{ res=await fetch('/api/photo-notes',{method:'POST',
+      headers:{authorization:'Bearer '+uploadKey,'content-type':'application/json'},
+      body:JSON.stringify({id:snap.img,description})}); }
+    catch(e){ alert('Save failed - check your connection.'); return; }
+    if(res.status===401){ dropKey(); alert('That key was rejected - try again.'); return; }
+    if(!res.ok){ alert('Could not save the description.'); return; }
+    const rec=dayMap[snap.day], p=rec&&rec.ph.find(x=>x[0]===snap.img);
+    if(p) p[4]=description;
+    snap.desc=description;
+    renderDay();
+    openLB(snap);
+  };
+}
+$('#lbRm').addEventListener('click',()=>{
+  const id=$('#lbRm').dataset.img, day=$('#lbRm').dataset.day;
+  if(!confirm('Remove this uploaded photo from the database?')) return;
+  const rec=dayMap[day]; rec.ph=rec.ph.filter(p=>p[0]!==id);
+  delete PHOTOS[id]; idbDel(idb,id);
+  $('#lb').classList.remove('on');
+  renderCal(); renderDay();
+});
+$('#lbClose').addEventListener('click',()=>$('#lb').classList.remove('on'));
+$('#lb').addEventListener('click',e=>{ if(e.target.id==='lb') $('#lb').classList.remove('on'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#lb').classList.remove('on'); });
+
+/* ============ OWNER UPLOADS (auto-sorted; stored in this browser via IndexedDB) ============ */
+const PHASE_TAGS = {'Site setup':['sitework'],'Demolition':['demolition'],'Excavation':['excavation'],
+  'Foundation':['foundation','concrete'],'Framing':['framing','carpentry'],'Roofing':['roofing'],
+  'Masonry & exterior':['masonry','exterior'],'Systems':['systems','insulation'],'Drywall':['drywall'],
+  'Interior finishes':['interior','paint'],'Punch list & landscaping':['landscaping','punchlist']};
+let idb=null;
+const idbOpen=()=>new Promise(res=>{
+  try{
+    const rq=indexedDB.open('mand-photo-db',1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('uploads',{keyPath:'id'});
+    rq.onsuccess=()=>res(rq.result); rq.onerror=()=>res(null);
+  }catch(e){ res(null); }
+});
+const idbAll=db=>new Promise(res=>{
+  if(!db) return res([]);
+  const rq=db.transaction('uploads').objectStore('uploads').getAll();
+  rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]);
+});
+const idbPut=(db,rec)=>{ try{ if(db) db.transaction('uploads','readwrite').objectStore('uploads').put(rec); }catch(e){} };
+const idbDel=(db,id)=>{ try{ if(db) db.transaction('uploads','readwrite').objectStore('uploads').delete(id); }catch(e){} };
+
+// Minimal EXIF reader: returns 'YYYY-MM-DD' the photo was taken, or null.
+function exifDate(buf){
+  try{
+    const v=new DataView(buf);
+    if(v.getUint16(0)!==0xFFD8) return null;           // not a JPEG
+    let o=2;
+    while(o+4<v.byteLength){
+      const marker=v.getUint16(o), len=v.getUint16(o+2);
+      if(marker===0xFFE1 && v.getUint32(o+4)===0x45786966){   // APP1 "Exif"
+        const t=o+10, little=v.getUint16(t)===0x4949;
+        const g16=x=>v.getUint16(x,little), g32=x=>v.getUint32(x,little);
+        const scan=dirOff=>{
+          const out={}, n=g16(t+dirOff);
+          for(let i=0;i<n;i++){
+            const e=t+dirOff+2+i*12, tag=g16(e);
+            if(tag===0x8769) out.sub=g32(e+8);                 // ExifIFD pointer
+            if(tag===0x9003||tag===0x0132){                    // DateTimeOriginal / DateTime
+              const off=g32(e+8); let s='';
+              for(let j=0;j<19;j++) s+=String.fromCharCode(v.getUint8(t+off+j));
+              out.date=s;
+            }
+          }
+          return out;
+        };
+        let r=scan(g32(t+4));
+        if(r.sub){ const r2=scan(r.sub); if(r2.date) r.date=r2.date; }
+        const m=r.date&&r.date.match(/^(\d{4}):(\d{2}):(\d{2})/);
+        return m? m[1]+'-'+m[2]+'-'+m[3] : null;
+      }
+      if((marker&0xFF00)!==0xFF00) break;
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+
+const fmtISO=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+function targetDay(iso){          // photo date -> the work day it belongs to
+  if(iso&&dayMap[iso]) return iso;
+  if(iso){
+    let dt=parseD(iso);
+    const t0=parseD(DAYS[0].d), t1=parseD(DAYS[DAYS.length-1].d);
+    if(dt>=t0&&dt<=t1){
+      while(dt>t0){ dt.setDate(dt.getDate()-1); const k=fmtISO(dt); if(dayMap[k]) return k; }
+    }
+  }
+  return selected;               // no usable date: file it on the day open in the log
+}
+
+async function shrink(file){     // downscale so the browser store stays small
+  const bmp=await createImageBitmap(file);
+  const sc=Math.min(1,900/bmp.width);
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(bmp.width*sc); cv.height=Math.round(bmp.height*sc);
+  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',0.82);
+}
+
+function mergeUpload(u){
+  PHOTOS[u.id]={src:u.src};
+  if(dayMap[u.day] && !dayMap[u.day].ph.some(p=>p[0]===u.id))
+    dayMap[u.day].ph.push([u.id,u.cap,u.tags,1,u.desc||'']);
+}
+
+async function handleFiles(files){
+  const added={};
+  for(const f of files){
+    if(!/^image\//.test(f.type)) continue;
+    let iso=null;
+    try{ iso=exifDate(await f.slice(0,262144).arrayBuffer()); }catch(e){}
+    if(!iso && f.lastModified){
+      const k=fmtISO(new Date(f.lastModified));
+      if(parseD(k)>=parseD(DAYS[0].d) && parseD(k)<=parseD(DAYS[DAYS.length-1].d)) iso=k;
+    }
+    const day=targetDay(iso), rec=dayMap[day];
+    let src; try{ src=await shrink(f); }catch(e){ continue; }
+    const u={ id:'u_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), day,
+      cap:(f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Site photo'),
+      tags:(PHASE_TAGS[rec.phase]||[]).concat(['uploaded']), src };
+    idbPut(idb,u); mergeUpload(u);
+    added[day]=(added[day]||0)+1;
+  }
+  const dks=Object.keys(added).sort();
+  if(!dks.length){ botReply('I couldn’t read those files as photos — try JPG or PNG images.'); return; }
+  selectDay(dks[0]);
+  botReply('Added <b>'+Object.values(added).reduce((a,b)=>a+b,0)+' photo(s)</b>, auto-sorted by the date they were taken: '+
+    dks.map(k=>niceDate(k)+' ('+dayMap[k].phase+')').join(', ')+
+    '. Each inherits its day’s phase tags and is searchable — try “show my uploaded photos”. '+
+    'Uploads are stored in this browser only; a shared backend is needed for the whole team to see them.');
+}
+$('#uplBtn').addEventListener('click',()=>$('#uplInput').click());
+$('#uplInput').addEventListener('change',e=>{ handleFiles([...e.target.files]); e.target.value=''; });
+
+/* ---- day-log form (shown before photos are saved) ---- */
+function matRow(n,q){
+  const row=document.createElement('span'); row.className='df-pair df-mat';
+  row.innerHTML='<input class="dfm-n" placeholder="Material (e.g. drywall 4×8)">'+
+                '<input class="dfm-q" placeholder="How much (e.g. 12 sheets)">';
+  row.querySelector('.dfm-n').value=n||''; row.querySelector('.dfm-q').value=q||'';
+  return row;
+}
+function collectMats(){
+  return [...document.querySelectorAll('#dfMats .df-mat')]
+    .map(r=>({n:r.querySelector('.dfm-n').value.trim(), q:r.querySelector('.dfm-q').value.trim()}))
+    .filter(m=>m.n);
+}
+function openDayForm(day, count, rec, suggest){
+  return new Promise(res=>{
+    const dlg=$('#dayForm'), form=$('#dayFormForm');
+    const mats=$('#dfMats'); mats.innerHTML='';
+    ((rec&&rec.mat&&rec.mat.length)?rec.mat:[{n:'',q:''}]).forEach(m=>mats.appendChild(matRow(m.n,m.q)));
+    $('#dfTitle').textContent='Day log — '+niceDate(day);
+    $('#dfJob').value=(JOBS.find(j=>j.id===CURRENT_JOB)||{name:CURRENT_JOB}).name;
+    $('#dfDate').value=day;
+    $('#dfCrew').value=rec?rec.crew.join(', '):'Jeremy';
+    $('#dfHours').value=rec&&rec.h?rec.h:8;
+    $('#dfWeather').value=rec?rec.w[0]:'sunny';
+    $('#dfHi').value=rec&&rec.w[1]?rec.w[1]:'';
+    $('#dfLo').value=rec&&rec.w[2]?rec.w[2]:'';
+    $('#dfNotes').value=(rec&&rec.notes&&!/to be filled in/.test(rec.notes))?rec.notes:(suggest||'');
+    $('#dfNext').value=rec&&rec.ns?rec.ns:'';
+    $('#dfIss').value=rec&&rec.iss?rec.iss:''; $('#dfCo').value=rec&&rec.co?rec.co:'';
+    $('#dfSuc').value=rec&&rec.suc?rec.suc:''; $('#dfFal').value=rec&&rec.fal?rec.fal:'';
+    $('#dfRsk').value=rec&&rec.rsk?rec.rsk:''; $('#dfOpp').value=rec&&rec.opp?rec.opp:'';
+    const p0=rec&&rec.p?rec.p:(DAYS.length?Math.max.apply(null,DAYS.map(x=>x.p)):0);
+    $('#dfPct').value=p0; $('#dfPctV').textContent=p0+'%';
+    $('#dfSave').textContent='Save day & upload '+count+' photo'+(count>1?'s':'');
+    dlg.hidden=false;
+    $('#dfCrew').focus();
+    const done=v=>{ dlg.hidden=true; form.onsubmit=null; $('#dfCancel').onclick=null; res(v); };
+    $('#dfCancel').onclick=()=>done(null);
+    form.onsubmit=e=>{ e.preventDefault(); done({
+      crew:$('#dfCrew').value, hours:+$('#dfHours').value||0,
+      weather_cond:$('#dfWeather').value, weather_hi:+$('#dfHi').value||0, weather_lo:+$('#dfLo').value||0,
+      notes:$('#dfNotes').value.trim(), next_steps:$('#dfNext').value.trim(), pct:+$('#dfPct').value||0,
+      materials:collectMats(), phase:(rec&&rec.phase)||'Site work',
+      issues:$('#dfIss').value.trim(), change_order:$('#dfCo').value.trim(),
+      successes:$('#dfSuc').value.trim(), failures:$('#dfFal').value.trim(),
+      risks:$('#dfRsk').value.trim(), opportunities:$('#dfOpp').value.trim() }); };
+  });
+}
+$('#dfPct').addEventListener('input',()=>{ $('#dfPctV').textContent=$('#dfPct').value+'%'; });
+$('#dfAddMat').addEventListener('click',()=>$('#dfMats').appendChild(matRow('','')));
+
+/* ---- click-to-edit site notes & custom tags (shared database, owner key) ---- */
+function editSiteNotes(r){
+  if(!REMOTE || !needKey()) return;
+  const box=$('#siteNotes'); if(!box) return;
+  box.outerHTML='<div id="snEdit" class="sn-edit">'+
+    '<textarea id="snText" rows="3" placeholder="Notes, observations, punch items, anything worth recording…"></textarea>'+
+    '<input id="snTags" placeholder="Your own tags, comma-separated (e.g. punch-list, electrical, owner-request)">'+
+    '<div class="df-actions"><button type="button" id="snCancel">Cancel</button>'+
+    '<button type="button" id="snSave">Save notes</button></div></div>';
+  $('#snText').value=r.cu||'';
+  $('#snTags').value=(r.ct||[]).join(', ');
+  $('#snCancel').onclick=()=>renderDay();
+  $('#snSave').onclick=async()=>{
+    const custom=$('#snText').value.trim();
+    const tags=[...new Set($('#snTags').value.split(',').map(x=>x.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))].slice(0,10);
+    let res;
+    try{ res=await fetch('/api/day-notes',{method:'POST',
+      headers:{authorization:'Bearer '+uploadKey,'content-type':'application/json'},
+      body:JSON.stringify({job:CURRENT_JOB,d:r.d,custom,custom_tags:tags})}); }
+    catch(e){ alert('Save failed - check your connection.'); return; }
+    if(res.status===401){ dropKey(); alert('That key was rejected - click the notes box and try again.'); return; }
+    if(!res.ok){ alert('Could not save the notes.'); return; }
+    r.cu=custom; r.ct=tags; renderDay();
+  };
+  $('#snText').focus();
+}
+
+/* ============ REPORT PANE ============ */
+let showTable=false;
+let repState={title:'Whole project', scope:'all logged days', days:DAYS, photos:allPhotos(), note:''};
+function setReport(title, days, photos, note){
+  repState={title, scope:days.length+' day'+(days.length===1?'':'s'), days, photos, note:note||''};
+  highlight = new Set(days.length===DAYS.length ? [] : days.map(d=>d.d));
+  renderCal(); renderReport();
+}
+function renderReport(){
+  const {title,days,photos,note}=repState;
+  $('#repScope').textContent = title;
+  const cost = days.reduce((s,d)=>s+d.c,0), hrs=days.reduce((s,d)=>s+d.h,0);
+  const crew=[...new Set(days.flatMap(d=>d.crew))];
+  const dayLinks = days.length && days.length<DAYS.length
+    ? '<div class="eyebrow" style="margin-bottom:6px">Matched days — click to open in calendar</div>'+
+      '<div class="day-links">'+days.map(d=>'<button class="dlink mono" data-d="'+d.d+'">'+shortDate(d.d)+'</button>').join('')+'</div>'
+    : '';
+  const photoBlock = photos.length
+    ? '<div class="rep-photos"><div class="eyebrow" style="margin-bottom:8px">Photographs ('+photos.length+')</div>'+
+      '<div class="photo-grid">'+photos.map((p,i)=>photoCard(p.day,[p.img,p.cap,p.tags,p.up,p.desc],'rep'+i)).join('')+'</div></div>'
+    : '<p class="empty" style="margin-top:12px">No photographs match this search.</p>';
+  $('#repBody').innerHTML =
+    (note?'<p class="notes" style="margin-top:0">'+note+'</p>':'')+
+    dayLinks+
+    '<div class="rep-tiles">'+
+      '<div class="stat"><span class="l">Days</span><span class="v mono">'+days.length+'</span></div>'+
+      '<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(cost)+'</span></div>'+
+      '<div class="stat"><span class="l">Hours</span><span class="v mono">'+hrs+'</span></div>'+
+      '<div class="stat"><span class="l">Crew</span><span class="v mono">'+crew.length+'</span>'+
+        '<span class="s">'+crew.slice(0,4).join(', ')+(crew.length>4?' +'+(crew.length-4):'')+'</span></div>'+
+      '<div class="stat"><span class="l">Complete</span><span class="v mono">'+Math.max(...days.map(d=>d.p))+'%</span>'+
+        '<span class="s">reached by day '+Math.max(...days.map(d=>d.n))+'</span></div>'+
+    '</div>'+
+    (days.length>1?
+      '<div class="chart-h"><span class="ct">Spend by day</span><span class="cu">USD</span>'+
+      '<button class="tgl" id="tglTbl">'+(showTable?'Chart':'Table')+'</button></div>'+
+      (showTable? tableHTML(days) : '<div class="chart-wrap" id="chartWrap"><div class="tip" id="chartTip"></div></div>')
+      :'')+
+    photoBlock;
+  $('#repBody').querySelectorAll('.dlink').forEach(b=>b.addEventListener('click',()=>selectDay(b.dataset.d,true)));
+  const tg=$('#tglTbl'); if(tg) tg.addEventListener('click',()=>{showTable=!showTable;renderReport();});
+  if(!showTable && days.length>1) drawChart(days);
+  bindPhotoCards($('#repBody'));
+}
+function tableHTML(days){
+  return '<div class="tbl-scroll"><table class="rep-table"><thead><tr>'+
+    '<th>Date</th><th class="num">Day</th><th>Phase</th><th class="num">Spent</th><th class="num">Hrs</th><th class="num">Done</th><th>Weather</th></tr></thead><tbody>'+
+    days.map(d=>'<tr><td class="mono">'+shortDate(d.d)+'</td><td class="num mono">'+d.n+'</td><td>'+d.phase+'</td>'+
+      '<td class="num mono">'+fmt$(d.c)+'</td><td class="num mono">'+d.h+'</td>'+
+      '<td class="num mono">'+d.p+'%</td><td>'+WLABEL[d.w[0]]+'</td></tr>').join('')+
+    '</tbody></table></div>';
+}
+function drawChart(days){
+  const wrap=$('#chartWrap'); if(!wrap) return;
+  const W=Math.max(wrap.clientWidth||520,320), H=150, padL=44, padR=8, padT=14, padB=22;
+  const max=Math.max(...days.map(d=>d.c));
+  const yMax=Math.ceil(max/1000)*1000;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const n=days.length;
+  const slot=iw/n, bw=Math.max(3,Math.min(26,slot-2));
+  let bars='', labels='';
+  const maxIdx=days.findIndex(d=>d.c===max);
+  days.forEach((d,i)=>{
+    const h=Math.max(2,(d.c/yMax)*ih);
+    const x=padL+i*slot+(slot-bw)/2, y=padT+ih-h;
+    bars+='<path class="bar" data-i="'+i+'" d="M'+x+' '+(padT+ih)+' V'+(y+4)+' Q'+x+' '+y+' '+(x+4)+' '+y+
+      ' H'+(x+bw-4)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+4)+' V'+(padT+ih)+' Z" fill="var(--data1)"/>';
+    if(i===maxIdx) labels+='<text x="'+(x+bw/2)+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" fill="var(--ink)" font-weight="600">'+fmt$(d.c)+'</text>';
+    if(n<=8 || i%Math.ceil(n/8)===0)
+      labels+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="9.5" fill="var(--faint)">'+shortDate(d.d).replace(' ',' ')+'</text>';
+  });
+  let grid='';
+  [0,.5,1].forEach(f=>{
+    const y=padT+ih-f*ih;
+    grid+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(padL-6)+'" y="'+(y+3)+'" text-anchor="end" font-size="9.5" fill="var(--faint)">$'+((yMax*f)/1000)+'k</text>';
+  });
+  wrap.insertAdjacentHTML('beforeend',
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart of dollars spent per day">'+grid+bars+labels+'</svg>');
+  const tip=$('#chartTip');
+  wrap.querySelectorAll('.bar').forEach(b=>{
+    b.addEventListener('mousemove',e=>{
+      const d=days[+b.dataset.i];
+      tip.textContent=shortDate(d.d)+' · '+fmt$(d.c)+' · '+d.h+' hrs';
+      const r=wrap.getBoundingClientRect();
+      tip.style.left=(e.clientX-r.left)+'px'; tip.style.top=(e.clientY-r.top)+'px';
+      tip.classList.add('on');
+    });
+    b.addEventListener('mouseleave',()=>tip.classList.remove('on'));
+    b.addEventListener('click',()=>selectDay(days[+b.dataset.i].d,true));
+  });
+}
+window.addEventListener('resize',()=>{ if(!showTable) renderReport(); });
+
+/* ============ CHATBOT ============ */
+const TAGSYN = {
+  sitework:['site setup','site prep','mobiliz','before','existing'],
+  demolition:['demo','demolition','tear','gut'],
+  excavation:['excavat','dig','earthwork','clearing','grading','dirt'],
+  foundation:['foundation','concrete','footing','pour','slab','piling'],
+  framing:['framing','frame','stud','truss','carpentry','joist','beam','sheathing','timber'],
+  crane:['crane','hoist','lift'],
+  roofing:['roof','roofing','shingle','underlayment'],
+  masonry:['brick','masonry','chimney','mortar'],
+  siding:['siding','cladding','facade'],
+  systems:['electrical','wiring','panel','systems','rough-in','rough in','plumb','pipe','mechanical'],
+  insulation:['insulation','rockwool','air seal'],
+  drywall:['drywall','sheetrock','mud','tape','plasterboard','board'],
+  paint:['paint','primer','color coat'],
+  tile:['tile','mosaic','backsplash'],
+  flooring:['floor','flooring','oak','hardwood'],
+  interior:['interior','inside','finish work','trim'],
+  exterior:['exterior','outside','elevation'],
+  landscaping:['landscap','garden','yard','porch'],
+  punchlist:['punch','punch-list','punchlist','final walk'],
+  kitchen:['kitchen','cabinet','counter'],
+  equipment:['excavator','loader','machine','equipment','tools'],
+  uploaded:['uploaded','my photo','my upload','i uploaded','my pictures']
+};
+const SUGGESTIONS = ['Show the build from day 1 to day 90','Framing photos','What did we spend in July?','Photos from day 45'];
+
+function botReply(html){ addMsg(html,'bot'); }
+function addMsg(html,who){
+  const e=document.createElement('div'); e.className='msg '+who; e.innerHTML=html;
+  $('#chatLog').appendChild(e); $('#chatLog').scrollTop=$('#chatLog').scrollHeight;
+}
+function weekOf(dstr,month){ // week index within month, 1-based, Sunday start
+  const dt=parseD(dstr); if(dt.getMonth()!==month) return -1;
+  return Math.floor((dt.getDate()+new Date(2026,month,1).getDay()-1)/7)+1;
+}
+function answer(q){
+  const s=q.toLowerCase();
+  let days=DAYS.slice(), photos=null, parts=[], title=[];
+
+  // project-day number ("day 45", "day 1 to day 90")
+  const range=s.match(/day\s*(\d{1,3})\s*(?:to|through|-|–)\s*(?:day\s*)?(\d{1,3})/);
+  const dayN=!range && s.match(/\bday\s*(\d{1,3})\b/);
+  if(range){
+    const a=Math.min(+range[1],+range[2]), b=Math.max(+range[1],+range[2]);
+    days=days.filter(d=>d.n>=a&&d.n<=b); title.push('day '+a+' to day '+b);
+  } else if(dayN){
+    const n=+dayN[1];
+    let rec=DAYS.find(d=>d.n===n) || DAYS.find(d=>d.n>n);
+    if(n>=1&&n<=TOTAL_DAYS&&rec){
+      days=[rec]; title=['Day '+rec.n+(rec.n!==n?' (day '+n+' was a Sunday)':'')];
+    } else if(n>TOTAL_DAYS){
+      return {reply:'The schedule runs day 1 through day '+TOTAL_DAYS+' (June 1 to August 29, 2026). Try a day in that range.', days:[],photos:[],title:'No match'};
+    }
+  }
+
+  // month filter
+  let monthCtx=null;
+  if(/\bjune\b|\bjun\b|(^|\D)6\//.test(s)){ monthCtx=5; }
+  if(/\bjuly\b|\bjul\b|(^|\D)7\//.test(s)){ monthCtx=6; }
+  if(/\baugust\b|\baug\b|(^|\D)8\//.test(s)){ monthCtx=7; }
+  if(monthCtx!==null){ days=days.filter(d=>parseD(d.d).getMonth()===monthCtx); title.push(MONTHS[monthCtx]); }
+
+  // specific date
+  const dm = !range && !dayN && (s.match(/(?:june|jun|july|jul|august|aug|6\/|7\/|8\/)\s*(\d{1,2})/) || s.match(/\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b/) || s.match(/\b(\d{1,2})(?:st|nd|rd|th)\b/));
+  if(dm){
+    const dd=+dm[1];
+    if(dd>=1&&dd<=31){
+      const m=(monthCtx!==null?monthCtx:5);
+      const key='2026-0'+(m+1)+'-'+String(dd).padStart(2,'0');
+      if(dayMap[key]){ days=[dayMap[key]]; title=[niceDate(key)]; }
+      else if(/june|july|august|jun|jul|aug|\d\//.test(s)||/the\s+\d/.test(s)){
+        return {reply:'No site work was logged on that date — the crew works Monday through Saturday, June 1 to August 29, 2026. Try another day.', days:[],photos:[],title:'No match'};
+      }
+    }
+  }
+
+  // week filter
+  const wm=s.match(/week\s*(\d)/) || (s.includes('first week')?['','1']:s.includes('last week')?['','L']:null);
+  if(wm){
+    const m=(monthCtx!==null?monthCtx:5);
+    let wk=wm[1]==='L'?Math.max(...days.map(d=>weekOf(d.d,m))):+wm[1];
+    days=days.filter(d=>weekOf(d.d,m)===wk);
+    title.push('week '+wk+' of '+MONTHS[m]);
+  }
+
+  // weather
+  if(/\brainy?\b|\bwet\b|\bstorms?y?\b|weather.*bad|bad.*weather/.test(s) && !/rain or shine/.test(s)){
+    days=days.filter(d=>d.w[0]==='rain'||d.w[0]==='storm'); title.push('rain / storm days');
+  } else if(/\bsunny\b|\bclear\b|nice day/.test(s)){ days=days.filter(d=>d.w[0]==='sunny'); title.push('sunny days'); }
+  else if(/\bhot\b|\bheat\b|\bhottest\b/.test(s)){ days=days.filter(d=>d.w[1]>=85); title.push('hot days (85°F+)'); }
+
+  // cost filters
+  const over=s.match(/(?:over|above|more than)\s*\$?\s*([\d,]+)/);
+  const under=s.match(/(?:under|below|less than)\s*\$?\s*([\d,]+)/);
+  if(over){ const v=+over[1].replace(/,/g,''); days=days.filter(d=>d.c>v); title.push('over '+fmt$(v)); }
+  if(under){ const v=+under[1].replace(/,/g,''); days=days.filter(d=>d.c<v); title.push('under '+fmt$(v)); }
+  if(/most expensive|biggest spend|highest cost|highest spend/.test(s)){
+    const mx=Math.max(...days.map(d=>d.c)); days=days.filter(d=>d.c===mx); title=['Most expensive day'];
+  }
+  if(/cheapest|lowest cost|lowest spend/.test(s)){
+    const mn=Math.min(...days.map(d=>d.c)); days=days.filter(d=>d.c===mn); title=['Lowest-spend day'];
+  }
+
+  // crew
+  for(const name of CREW_ALL){
+    if(new RegExp('\\b'+name.toLowerCase().split(' ')[0]+'\\b').test(s)){
+      days=days.filter(d=>d.crew.some(c=>c.toLowerCase().includes(name.toLowerCase().split(' ')[0])));
+      title.push(name+' on site'); break;
+    }
+  }
+
+  // tags / phase — built-in vocabulary plus the owner's custom day tags
+  let tagHits=[];
+  for(const [tag,syns] of Object.entries(TAGSYN)){
+    if(syns.some(k=>s.includes(k))) tagHits.push(tag);
+  }
+  const customHits=[...new Set(DAYS.flatMap(d=>d.ct||[]))].filter(t=>t && s.includes(t.toLowerCase()));
+  if(tagHits.length || customHits.length){
+    const tagged=allPhotos().filter(p=>p.tags.some(t=>tagHits.includes(t)));
+    const tagDays=new Set(tagged.map(p=>p.day.d));
+    DAYS.forEach(d=>{ if((d.ct||[]).some(t=>customHits.includes(t))) tagDays.add(d.d); });
+    days=days.filter(d=>tagDays.has(d.d));
+    photos=tagged.filter(p=>days.some(d=>d.d===p.day.d));
+    if(customHits.length && !photos.length) photos=null; // custom-tag match: show those days' photos
+    title.unshift(tagHits.concat(customHits.map(t=>'#'+t)).join(' + '));
+  }
+
+  if(!photos) photos=days.flatMap(day=>day.ph.map(p=>({day,img:p[0],cap:p[1],tags:p[2]})));
+
+  const cost=days.reduce((a,d)=>a+d.c,0), hrs=days.reduce((a,d)=>a+d.h,0);
+  const crew=[...new Set(days.flatMap(d=>d.crew))];
+
+  // build-progression / completion questions
+  let progNote='';
+  if(!tagHits.length && !title.length &&
+     /progress|progression|timeline|start to finish|from start|whole build|how (complete|far|done)|percent|% done/.test(s)){
+    title=['Build progression — day 1 to day '+TOTAL_DAYS];
+    progNote='Photographs run chronologically — from the bare lot on day 1 to the finished house on day '+TOTAL_DAYS+'.';
+  }
+
+  // pure aggregate questions
+  if(/total (spent|cost|spend)|how much.*(spent|spend|cost)|budget so far/.test(s) && !title.length){
+    title=['Whole project'];
+  }
+  if(!days.length){
+    return {reply:'Nothing in the log matches that. Try a phase (drywall, roofing, paint…), a date (“June 12”), weather (“rainy days”), a crew member, or a cost filter (“days over $3,000”).', days:[],photos:[],title:'No match'};
+  }
+
+  let reply;
+  const t=title.length?title.join(' · '):'the whole project';
+  if(days.length===1){
+    const d=days[0];
+    reply='<b>'+niceDate(d.d)+'</b> (day '+d.n+' of '+TOTAL_DAYS+') — '+d.phase+' phase, project <b>'+d.p+'% complete</b>. '+
+      WLABEL[d.w[0]]+', '+d.w[1]+'°/'+d.w[2]+'°F. '+
+      'Crew of '+d.crew.length+' ('+d.crew.join(', ')+') worked <b>'+d.h+' hours</b> and spent <b>'+fmt$(d.c)+'</b>. '+
+      (photos.length? photos.length+' photo'+(photos.length>1?'s':'')+' logged — mapped to the report pane, and the day is open in the calendar.'
+       :'No photos were logged.');
+  } else {
+    const pmax=Math.max(...days.map(d=>d.p));
+    reply='Found <b>'+days.length+' days</b> for <b>'+t+'</b>: <b>'+fmt$(cost)+'</b> spent across <b>'+hrs+' hours</b>, crew of '+crew.length+
+      (photos.length?', with <b>'+photos.length+' photographs</b>':'')+
+      '; the project reached <b>'+pmax+'% complete</b> in this span.'+
+      (progNote?' '+progNote:'')+
+      ' Full breakdown is in the report pane; matching days are shaded blue on the calendar.';
+  }
+  return {reply, days, photos, title: title.length?title.join(' · '):'Whole project', note:progNote};
+}
+
+$('#chatForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=$('#chatInput').value.trim(); if(!q) return;
+  $('#chatInput').value='';
+  addMsg(q.replace(/</g,'&lt;'),'user');
+  setTimeout(()=>{
+    const r=answer(q);
+    botReply(r.reply);
+    if(r.days.length){
+      setReport(r.title,r.days,r.photos,r.note);
+      if(r.days.length===1) selectDay(r.days[0].d);
+    } else {
+      highlight=new Set(); renderCal();
+    }
+  },220);
+});
+SUGGESTIONS.slice(0,4).forEach(t=>{
+  const b=document.createElement('button'); b.className='sugg'; b.type='button'; b.textContent=t;
+  b.addEventListener('click',()=>{ $('#chatInput').value=t; $('#chatForm').requestSubmit(); });
+  $('#chatSugg').appendChild(b);
+});
+
+/* ============ INIT ============ */
+const jobSel=$('#jobSel'), curJob=JOBS.find(j=>j.id===CURRENT_JOB)||JOBS[0];
+JOBS.forEach(j=>{ const o=document.createElement('option'); o.value=j.id; o.textContent=j.name;
+  if(j.id===CURRENT_JOB) o.selected=true; jobSel.appendChild(o); });
+$('#jobAddr').textContent = curJob ? curJob.address : '';
+if(JOBS.length<2) jobSel.disabled=true;
+jobSel.addEventListener('change',()=>{ location.href='/?job='+encodeURIComponent(jobSel.value); });
+
+renderCal(); renderDay(); renderReport();
+idbOpen().then(async db=>{
+  idb=db;
+  const ups=await idbAll(db);
+  if(ups.length){ ups.forEach(mergeUpload); renderCal(); renderDay(); renderReport(); }
+});
+botReply('Welcome to the <b>Mand Restoration photograph database</b> — you’re looking at <b>'+(curJob?curJob.name:'the job')+'</b> ('+DAYS.length+' logged days). '+
+  'Ask me things like <i>“show the build from day 1 to day '+TOTAL_DAYS+'”</i>, <i>“framing photos”</i>, or <i>“which days did it rain?”</i> — '+
+  'I’ll map the answer into the report pane and light up the matching days on the calendar.'+
+  (JOBS.length>1?' Switch jobs with the selector in the top-right corner.':''));
+</script>
