@@ -205,19 +205,20 @@ async function upsertDay(req, env) {
   const n = first && first.f && first.f < d
     ? Math.round((Date.parse(d) - Date.parse(first.f)) / 86400000) + 1 : 1;
   const mats = sanitizeMats(b.materials);
+  const cost = Math.max(0, Math.round(+b.cost || 0));
   const fr = ['issues', 'change_order', 'successes', 'failures', 'risks', 'opportunities']
     .map(k => String(b[k] || '').slice(0, 1000));
   await env.DB.prepare(
     `INSERT INTO days (job,d,n,phase,weather_cond,weather_hi,weather_lo,hours,cost,crew,notes,pct,next_steps,materials,
        issues,change_order,successes,failures,risks,opportunities)
-     VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(job,d) DO UPDATE SET
        weather_cond=excluded.weather_cond, weather_hi=excluded.weather_hi, weather_lo=excluded.weather_lo,
-       hours=excluded.hours, crew=excluded.crew, notes=excluded.notes,
+       hours=excluded.hours, cost=excluded.cost, crew=excluded.crew, notes=excluded.notes,
        pct=excluded.pct, next_steps=excluded.next_steps, materials=excluded.materials,
        issues=excluded.issues, change_order=excluded.change_order, successes=excluded.successes,
        failures=excluded.failures, risks=excluded.risks, opportunities=excluded.opportunities`
-  ).bind(job, d, n, phase, cond, hi, lo, hours, crew, notes, pct, ns, mats, ...fr).run();
+  ).bind(job, d, n, phase, cond, hi, lo, hours, cost, crew, notes, pct, ns, mats, ...fr).run();
   return json({ ok: true, d, n });
 }
 

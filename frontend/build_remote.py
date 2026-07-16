@@ -92,7 +92,7 @@ swap(r"async function handleFiles\(files\)\{.*?\n\}\n\$\('#uplBtn'\)",
       if(r2.ok){ const out=await r2.json(); mergeUpload({id:out.id, day, cap:caps[i], tags, src:'/img/'+out.id}); added++; }
     }
     const t=dayMap[day];
-    if(t){ t.crew=meta.crew.split(',').map(s=>s.trim()).filter(Boolean); t.h=meta.hours;
+    if(t){ t.crew=meta.crew.split(',').map(s=>s.trim()).filter(Boolean); t.h=meta.hours; t.c=meta.cost;
       t.w=[meta.weather_cond,meta.weather_hi,meta.weather_lo]; t.notes=meta.notes; t.ns=meta.next_steps; t.p=meta.pct;
       t.mat=meta.materials; t.iss=meta.issues; t.co=meta.change_order; t.suc=meta.successes;
       t.fal=meta.failures; t.rsk=meta.risks; t.opp=meta.opportunities; }

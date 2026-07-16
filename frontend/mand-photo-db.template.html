@@ -315,6 +315,8 @@
     <section class="card" id="dayCard">
       <div class="card-h">
         <span class="t disp" id="dayTitle">Day Log</span>
+        <button id="dayEdit" class="upl-btn" type="button" hidden
+           title="Enter the day's work, hours, crew, weather, materials, and field report">&#9998; Edit day log</button>
         <a id="dayExport" class="upl-btn" style="text-decoration:none" hidden
            title="Download this day as a Word status update">&#8595; Word report</a>
         <span class="sub mono" id="dayPhase" style="margin-left:auto"></span>
@@ -367,6 +369,7 @@
       <label>Date<input id="dfDate" disabled></label>
       <label>Crew on site (comma-separated)<input id="dfCrew" placeholder="Jeremy, Marcus, Sofia"></label>
       <label>Hours worked<input id="dfHours" type="number" min="0" max="24" step="0.5"></label>
+      <label>Spent today ($ labor + materials)<input id="dfCost" type="number" min="0" step="1" placeholder="0"></label>
       <label>Weather<select id="dfWeather">
         <option value="sunny">Sunny</option><option value="partly">Partly cloudy</option>
         <option value="cloudy">Overcast</option><option value="rain">Rain</option><option value="storm">Storm</option>
@@ -619,6 +622,7 @@ function renderDay(){
   $('#dayPhase').textContent = 'Day '+r.n+' of '+TOTAL_DAYS+' — '+r.phase;
   const ex=$('#dayExport');
   if(ex){ ex.hidden=!REMOTE; ex.href='/export?job='+encodeURIComponent(CURRENT_JOB)+'&d='+selected; }
+  const de=$('#dayEdit'); if(de) de.hidden=!CAN_EDIT;
   const crewChips = r.crew.map(c=>'<span class="chip'+(c.includes(' ')?' sub':'')+'">'+c+'</span>').join('');
   const photos = r.ph.length ? r.ph.map((p,i)=>photoCard(r,p,'day'+i)).join('')
     : '<p class="empty">No photographs logged this day.</p>';
@@ -888,6 +892,7 @@ function openDayForm(day, count, rec, suggest){
     $('#dfDate').value=day;
     $('#dfCrew').value=rec?rec.crew.join(', '):'Jeremy';
     $('#dfHours').value=rec&&rec.h?rec.h:8;
+    $('#dfCost').value=rec&&rec.c?rec.c:'';
     $('#dfWeather').value=rec?rec.w[0]:'sunny';
     $('#dfHi').value=rec&&rec.w[1]?rec.w[1]:'';
     $('#dfLo').value=rec&&rec.w[2]?rec.w[2]:'';
@@ -898,13 +903,13 @@ function openDayForm(day, count, rec, suggest){
     $('#dfRsk').value=rec&&rec.rsk?rec.rsk:''; $('#dfOpp').value=rec&&rec.opp?rec.opp:'';
     const p0=rec&&rec.p?rec.p:(DAYS.length?Math.max.apply(null,DAYS.map(x=>x.p)):0);
     $('#dfPct').value=p0; $('#dfPctV').textContent=p0+'%';
-    $('#dfSave').textContent='Save day & upload '+count+' photo'+(count>1?'s':'');
+    $('#dfSave').textContent = count>0 ? 'Save day & upload '+count+' photo'+(count>1?'s':'') : 'Save day log';
     dlg.hidden=false;
     $('#dfCrew').focus();
     const done=v=>{ dlg.hidden=true; form.onsubmit=null; $('#dfCancel').onclick=null; res(v); };
     $('#dfCancel').onclick=()=>done(null);
     form.onsubmit=e=>{ e.preventDefault(); done({
-      crew:$('#dfCrew').value, hours:+$('#dfHours').value||0,
+      crew:$('#dfCrew').value, hours:+$('#dfHours').value||0, cost:+$('#dfCost').value||0,
       weather_cond:$('#dfWeather').value, weather_hi:+$('#dfHi').value||0, weather_lo:+$('#dfLo').value||0,
       notes:$('#dfNotes').value.trim(), next_steps:$('#dfNext').value.trim(), pct:+$('#dfPct').value||0,
       materials:collectMats(), phase:(rec&&rec.phase)||'Site work',
@@ -915,6 +920,30 @@ function openDayForm(day, count, rec, suggest){
 }
 $('#dfPct').addEventListener('input',()=>{ $('#dfPctV').textContent=$('#dfPct').value+'%'; });
 $('#dfAddMat').addEventListener('click',()=>$('#dfMats').appendChild(matRow('','')));
+
+/* ---- owner: edit the selected day's log directly (no photos required) ---- */
+async function editDayLog(){
+  if(!CAN_EDIT || !needKey()) return;
+  const rec=dayMap[selected]; if(!rec) return;
+  const meta=await openDayForm(selected, 0, rec, '');
+  if(!meta) return;
+  let res;
+  try{ res=await fetch('/api/day',{method:'POST',
+    headers:{authorization:'Bearer '+uploadKey,'content-type':'application/json'},
+    body:JSON.stringify(Object.assign({job:CURRENT_JOB,d:selected},meta))}); }
+  catch(e){ alert('Save failed - check your connection.'); return; }
+  if(res.status===401){ dropKey(); alert('That key was rejected - click Edit day log and try again.'); return; }
+  if(!res.ok){ alert('Could not save the day log.'); return; }
+  rec.crew=meta.crew.split(',').map(x=>x.trim()).filter(Boolean);
+  rec.h=meta.hours; rec.c=meta.cost;
+  rec.w=[meta.weather_cond,meta.weather_hi,meta.weather_lo];
+  rec.notes=meta.notes; rec.ns=meta.next_steps; rec.p=meta.pct; rec.mat=meta.materials;
+  rec.iss=meta.issues; rec.co=meta.change_order; rec.suc=meta.successes;
+  rec.fal=meta.failures; rec.rsk=meta.risks; rec.opp=meta.opportunities;
+  renderCal(); renderDay();
+  botReply('Day log for <b>'+niceDate(selected)+'</b> saved to the shared database.');
+}
+$('#dayEdit').addEventListener('click',()=>editDayLog());
 
 /* ---- click-to-edit site notes & custom tags (shared database, owner key) ---- */
 function editSiteNotes(r){
