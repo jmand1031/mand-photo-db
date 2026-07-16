@@ -207,7 +207,7 @@ script = ''.join(c if ord(c) < 128 else '\\u%04x' % ord(c) for c in script)
 jobs_js = json.dumps([{"id": "herron", "name": "Job 26-014 · The Herron House",
                        "address": "Full rebuild · 412 Linden Ave · 90-day schedule"}])
 out = (head + script).replace('__PHOTO_DATA__', json.dumps(photos)).replace('__DAYS_DATA__', days_js) \
-    .replace('__JOBS_DATA__', jobs_js).replace('__CURRENT_JOB__', 'herron').replace('__REMOTE__', 'false')
+    .replace('__JOBS_DATA__', jobs_js).replace('__CURRENT_JOB__', 'herron').replace('__REMOTE__', 'false').replace('__ROLE__', 'owner')
 open('mand-photo-db.html', 'w').write(out)
 print('days:', len(days_out), '| photos:', len(photos),
       '| size:', os.path.getsize('mand-photo-db.html'),

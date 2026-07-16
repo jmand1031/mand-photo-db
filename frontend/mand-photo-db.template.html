@@ -557,6 +557,9 @@ const shortDate = s => { const dt=parseD(s); return MONTHS[dt.getMonth()].slice(
 const JOBS = __JOBS_DATA__;
 const CURRENT_JOB = '__CURRENT_JOB__';
 const REMOTE = __REMOTE__;   // true when served by the Worker (shared database)
+const ROLE = '__ROLE__';     // 'owner' (full financials + editing) or 'client' (view-only, no costs)
+const SHOW_COST = ROLE !== 'client';
+const CAN_EDIT = REMOTE && ROLE === 'owner';
 const CREW_ALL = [...new Set(DAYS.flatMap(x=>x.crew))];
 const TOTAL_DAYS = DAYS.length ? Math.max.apply(null, DAYS.map(x=>x.n)) : 90;
 const allPhotos = () => DAYS.flatMap(day => day.ph.map(p=>({day,img:p[0],cap:p[1],tags:p[2],up:p[3]||0,desc:p[4]||''})));
@@ -591,7 +594,7 @@ function renderCal(){
       cell.innerHTML =
         '<span class="dn">'+d+' <span style="color:var(--muted)">'+WICON[rec.w[0]]+'</span>'+
           '<span class="mono" style="margin-left:auto;font-size:9.5px;color:var(--accent-ink);font-weight:600">'+rec.p+'%</span></span>'+
-        '<span class="cost mono">'+fmt$(rec.c)+'</span>'+
+        (SHOW_COST?'<span class="cost mono">'+fmt$(rec.c)+'</span>':'')+
         '<span class="cost mono">'+rec.h+' hrs</span>'+
         (rec.ph.length?'<span class="pc">'+rec.ph.length+'</span>':'');
       cell.addEventListener('click',()=>{ selectDay(key); });
@@ -626,8 +629,8 @@ function renderDay(){
         '<span class="s mono">'+r.w[1]+'° / '+r.w[2]+'°F</span></div>'+
       '<div class="stat"><span class="l">Time worked</span><span class="v mono">'+r.h+' hrs</span>'+
         '<span class="s">'+r.crew.length+' on site</span></div>'+
-      '<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(r.c)+'</span>'+
-        '<span class="s">labor + materials</span></div>'+
+      (SHOW_COST?'<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(r.c)+'</span>'+
+        '<span class="s">labor + materials</span></div>':'')+
       '<div class="stat"><span class="l">Photos</span><span class="v mono">'+r.ph.length+'</span>'+
         '<span class="s">logged on site</span></div>'+
       '<div class="stat"><span class="l">Complete</span><span class="v mono">'+r.p+'%</span>'+
@@ -651,15 +654,15 @@ function renderDay(){
     '<div class="eyebrow" style="margin-bottom:8px">Photographs</div>'+
     '<div class="photo-grid">'+photos+'</div>'+
     '<div class="eyebrow" style="margin-top:14px;margin-bottom:6px">Site notes</div>'+
-    '<div id="siteNotes" class="sn'+((r.cu||(r.ct&&r.ct.length))?'':' empty')+'"'+(REMOTE?' role="button" tabindex="0" title="Click to edit"':'')+'>'+
+    '<div id="siteNotes" class="sn'+((r.cu||(r.ct&&r.ct.length))?'':' empty')+'"'+(CAN_EDIT?' role="button" tabindex="0" title="Click to edit"':'')+'>'+
       (r.cu?'<p>'+r.cu+'</p>'
-        :(REMOTE?'<p class="sn-ph">Click here to add site notes, descriptions, and your own tags for this day&hellip;</p>'
-                :'<p class="sn-ph">Site notes are available in the online app.</p>'))+
+        :(CAN_EDIT?'<p class="sn-ph">Click here to add site notes, descriptions, and your own tags for this day&hellip;</p>'
+                :'<p class="sn-ph">No site notes recorded this day.</p>'))+
       ((r.ct&&r.ct.length)?'<div class="crew-row" style="margin-top:8px">'+r.ct.map(t=>'<span class="chip sub">#'+t+'</span>').join('')+'</div>':'')+
-      (REMOTE?'<span class="sn-hint">&#9998; edit</span>':'')+
+      (CAN_EDIT?'<span class="sn-hint">&#9998; edit</span>':'')+
     '</div>';
   bindPhotoCards($('#dayBody'));
-  if(REMOTE){
+  if(CAN_EDIT){
     const sn=$('#siteNotes');
     sn.addEventListener('click',()=>editSiteNotes(r));
     sn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); editSiteNotes(r); } });
@@ -685,7 +688,7 @@ function dayMetaHTML(r){
     '<div class="lbm-grid">'+
       '<span>'+WICON[r.w[0]]+' '+WLABEL[r.w[0]]+' '+r.w[1]+'°/'+r.w[2]+'°F</span>'+
       '<span class="mono">'+r.h+' hrs</span>'+
-      '<span class="mono">'+fmt$(r.c)+' spent</span>'+
+      (SHOW_COST?'<span class="mono">'+fmt$(r.c)+' spent</span>':'')+
     '</div>'+
     '<div class="lbm-notes"><b>Crew:</b> '+r.crew.join(', ')+'</div>'+
     '<div class="lbm-notes"><b>Work done:</b> '+r.notes+'</div>'+
@@ -698,19 +701,20 @@ function openLB(ds){
   $('#lbImg').src = PHOTOS[ds.img].src;
   $('#lbImg').alt = ds.cap;
   $('#lbCap').textContent = ds.cap;
-  $('#lbDay').textContent = niceDate(ds.day)+' · '+dayMap[ds.day].phase+' · '+fmt$(dayMap[ds.day].c)+' spent';
+  $('#lbDay').textContent = niceDate(ds.day)+' · '+dayMap[ds.day].phase+
+    (SHOW_COST?' · '+fmt$(dayMap[ds.day].c)+' spent':'');
   $('#lbDesc').innerHTML =
     (ds.desc?'<p>'+ds.desc+'</p>':'')+
-    (REMOTE?'<button type="button" class="lb-editd" id="lbEditD">&#9998; '+(ds.desc?'Edit':'Add')+' detailed description</button>':'');
-  if(REMOTE){ $('#lbEditD').onclick=()=>editPhotoDesc(ds); }
+    (CAN_EDIT?'<button type="button" class="lb-editd" id="lbEditD">&#9998; '+(ds.desc?'Edit':'Add')+' detailed description</button>':'');
+  if(CAN_EDIT){ $('#lbEditD').onclick=()=>editPhotoDesc(ds); }
   $('#lbTags').innerHTML = ds.tags.split(',').map(t=>'<span class="chip">'+t+'</span>').join('');
   $('#lbDayMeta').innerHTML = dayMetaHTML(dayMap[ds.day]);
-  const rm=$('#lbRm'); rm.hidden = ds.up!=='1'; rm.dataset.img=ds.img; rm.dataset.day=ds.day;
+  const rm=$('#lbRm'); rm.hidden = ds.up!=='1' || !CAN_EDIT; rm.dataset.img=ds.img; rm.dataset.day=ds.day;
   $('#lb').classList.add('on');
   $('#lbClose').focus();
 }
 function editPhotoDesc(ds){
-  if(!REMOTE || !needKey()) return;
+  if(!CAN_EDIT || !needKey()) return;
   $('#lbDesc').innerHTML =
     '<textarea id="lbDescT" rows="3" placeholder="Detailed description of this photograph &mdash; what it shows, why it matters&hellip;"></textarea>'+
     '<div class="df-actions" style="margin-top:8px"><button type="button" id="lbDescC" class="lb-editd">Cancel</button>'+
@@ -914,7 +918,7 @@ $('#dfAddMat').addEventListener('click',()=>$('#dfMats').appendChild(matRow('','
 
 /* ---- click-to-edit site notes & custom tags (shared database, owner key) ---- */
 function editSiteNotes(r){
-  if(!REMOTE || !needKey()) return;
+  if(!CAN_EDIT || !needKey()) return;
   const box=$('#siteNotes'); if(!box) return;
   box.outerHTML='<div id="snEdit" class="sn-edit">'+
     '<textarea id="snText" rows="3" placeholder="Notes, observations, punch items, anything worth recording…"></textarea>'+
@@ -965,7 +969,7 @@ function renderReport(){
     dayLinks+
     '<div class="rep-tiles">'+
       '<div class="stat"><span class="l">Days</span><span class="v mono">'+days.length+'</span></div>'+
-      '<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(cost)+'</span></div>'+
+      (SHOW_COST?'<div class="stat"><span class="l">Spent</span><span class="v mono">'+fmt$(cost)+'</span></div>':'')+
       '<div class="stat"><span class="l">Hours</span><span class="v mono">'+hrs+'</span></div>'+
       '<div class="stat"><span class="l">Crew</span><span class="v mono">'+crew.length+'</span>'+
         '<span class="s">'+crew.slice(0,4).join(', ')+(crew.length>4?' +'+(crew.length-4):'')+'</span></div>'+
@@ -973,7 +977,7 @@ function renderReport(){
         '<span class="s">reached by day '+Math.max(...days.map(d=>d.n))+'</span></div>'+
     '</div>'+
     (days.length>1?
-      '<div class="chart-h"><span class="ct">Spend by day</span><span class="cu">USD</span>'+
+      '<div class="chart-h"><span class="ct">'+(SHOW_COST?'Spend by day':'Hours by day')+'</span><span class="cu">'+(SHOW_COST?'USD':'HRS')+'</span>'+
       '<button class="tgl" id="tglTbl">'+(showTable?'Chart':'Table')+'</button></div>'+
       (showTable? tableHTML(days) : '<div class="chart-wrap" id="chartWrap"><div class="tip" id="chartTip"></div></div>')
       :'')+
@@ -985,28 +989,31 @@ function renderReport(){
 }
 function tableHTML(days){
   return '<div class="tbl-scroll"><table class="rep-table"><thead><tr>'+
-    '<th>Date</th><th class="num">Day</th><th>Phase</th><th class="num">Spent</th><th class="num">Hrs</th><th class="num">Done</th><th>Weather</th></tr></thead><tbody>'+
+    '<th>Date</th><th class="num">Day</th><th>Phase</th>'+(SHOW_COST?'<th class="num">Spent</th>':'')+'<th class="num">Hrs</th><th class="num">Done</th><th>Weather</th></tr></thead><tbody>'+
     days.map(d=>'<tr><td class="mono">'+shortDate(d.d)+'</td><td class="num mono">'+d.n+'</td><td>'+d.phase+'</td>'+
-      '<td class="num mono">'+fmt$(d.c)+'</td><td class="num mono">'+d.h+'</td>'+
+      (SHOW_COST?'<td class="num mono">'+fmt$(d.c)+'</td>':'')+'<td class="num mono">'+d.h+'</td>'+
       '<td class="num mono">'+d.p+'%</td><td>'+WLABEL[d.w[0]]+'</td></tr>').join('')+
     '</tbody></table></div>';
 }
+const CVAL = SHOW_COST ? (d=>d.c) : (d=>d.h);
+const CFMT = SHOW_COST ? fmt$ : (v=>v+' hrs');
 function drawChart(days){
   const wrap=$('#chartWrap'); if(!wrap) return;
   const W=Math.max(wrap.clientWidth||520,320), H=150, padL=44, padR=8, padT=14, padB=22;
-  const max=Math.max(...days.map(d=>d.c));
-  const yMax=Math.ceil(max/1000)*1000;
+  const step=SHOW_COST?1000:2;
+  const max=Math.max(...days.map(CVAL));
+  const yMax=Math.max(step,Math.ceil(max/step)*step);
   const iw=W-padL-padR, ih=H-padT-padB;
   const n=days.length;
   const slot=iw/n, bw=Math.max(3,Math.min(26,slot-2));
   let bars='', labels='';
-  const maxIdx=days.findIndex(d=>d.c===max);
+  const maxIdx=days.findIndex(d=>CVAL(d)===max);
   days.forEach((d,i)=>{
-    const h=Math.max(2,(d.c/yMax)*ih);
+    const h=Math.max(2,(CVAL(d)/yMax)*ih);
     const x=padL+i*slot+(slot-bw)/2, y=padT+ih-h;
     bars+='<path class="bar" data-i="'+i+'" d="M'+x+' '+(padT+ih)+' V'+(y+4)+' Q'+x+' '+y+' '+(x+4)+' '+y+
       ' H'+(x+bw-4)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+4)+' V'+(padT+ih)+' Z" fill="var(--data1)"/>';
-    if(i===maxIdx) labels+='<text x="'+(x+bw/2)+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" fill="var(--ink)" font-weight="600">'+fmt$(d.c)+'</text>';
+    if(i===maxIdx) labels+='<text x="'+(x+bw/2)+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" fill="var(--ink)" font-weight="600">'+CFMT(CVAL(d))+'</text>';
     if(n<=8 || i%Math.ceil(n/8)===0)
       labels+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="9.5" fill="var(--faint)">'+shortDate(d.d).replace(' ',' ')+'</text>';
   });
@@ -1014,15 +1021,16 @@ function drawChart(days){
   [0,.5,1].forEach(f=>{
     const y=padT+ih-f*ih;
     grid+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
-      '<text x="'+(padL-6)+'" y="'+(y+3)+'" text-anchor="end" font-size="9.5" fill="var(--faint)">$'+((yMax*f)/1000)+'k</text>';
+      '<text x="'+(padL-6)+'" y="'+(y+3)+'" text-anchor="end" font-size="9.5" fill="var(--faint)">'+
+      (SHOW_COST?'$'+((yMax*f)/1000)+'k':(yMax*f))+'</text>';
   });
   wrap.insertAdjacentHTML('beforeend',
-    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart of dollars spent per day">'+grid+bars+labels+'</svg>');
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart of '+(SHOW_COST?'dollars spent':'hours worked')+' per day">'+grid+bars+labels+'</svg>');
   const tip=$('#chartTip');
   wrap.querySelectorAll('.bar').forEach(b=>{
     b.addEventListener('mousemove',e=>{
       const d=days[+b.dataset.i];
-      tip.textContent=shortDate(d.d)+' · '+fmt$(d.c)+' · '+d.h+' hrs';
+      tip.textContent=shortDate(d.d)+(SHOW_COST?' · '+fmt$(d.c):'')+' · '+d.h+' hrs';
       const r=wrap.getBoundingClientRect();
       tip.style.left=(e.clientX-r.left)+'px'; tip.style.top=(e.clientY-r.top)+'px';
       tip.classList.add('on');
@@ -1058,7 +1066,9 @@ const TAGSYN = {
   equipment:['excavator','loader','machine','equipment','tools'],
   uploaded:['uploaded','my photo','my upload','i uploaded','my pictures']
 };
-const SUGGESTIONS = ['Show the build from day 1 to day 90','Framing photos','What did we spend in July?','Photos from day 45'];
+const SUGGESTIONS = SHOW_COST
+  ? ['Show the build from day 1 to day 90','Framing photos','What did we spend in July?','Photos from day 45']
+  : ['Show the whole build','Which days did it rain?','How complete is the job?','Photos from day 3'];
 
 function botReply(html){ addMsg(html,'bot'); }
 function addMsg(html,who){
@@ -1125,15 +1135,19 @@ function answer(q){
   } else if(/\bsunny\b|\bclear\b|nice day/.test(s)){ days=days.filter(d=>d.w[0]==='sunny'); title.push('sunny days'); }
   else if(/\bhot\b|\bheat\b|\bhottest\b/.test(s)){ days=days.filter(d=>d.w[1]>=85); title.push('hot days (85°F+)'); }
 
-  // cost filters
+  // cost filters (owner only — clients don't receive cost data)
+  const costQuery=/most expensive|biggest spend|highest cost|highest spend|cheapest|lowest cost|lowest spend|total (spent|cost|spend)|how much.*(spent|spend|cost)|budget so far|\$\s*[\d,]+/.test(s);
+  if(!SHOW_COST && costQuery){
+    return {reply:'Cost and spending information on this job is available to the owner. I can tell you about photos, work done, hours, crew, weather, and progress — try “framing photos” or “how complete is the job?”.', days:[],photos:[],title:'Owner-only'};
+  }
   const over=s.match(/(?:over|above|more than)\s*\$?\s*([\d,]+)/);
   const under=s.match(/(?:under|below|less than)\s*\$?\s*([\d,]+)/);
-  if(over){ const v=+over[1].replace(/,/g,''); days=days.filter(d=>d.c>v); title.push('over '+fmt$(v)); }
-  if(under){ const v=+under[1].replace(/,/g,''); days=days.filter(d=>d.c<v); title.push('under '+fmt$(v)); }
-  if(/most expensive|biggest spend|highest cost|highest spend/.test(s)){
+  if(SHOW_COST&&over){ const v=+over[1].replace(/,/g,''); days=days.filter(d=>d.c>v); title.push('over '+fmt$(v)); }
+  if(SHOW_COST&&under){ const v=+under[1].replace(/,/g,''); days=days.filter(d=>d.c<v); title.push('under '+fmt$(v)); }
+  if(SHOW_COST&&/most expensive|biggest spend|highest cost|highest spend/.test(s)){
     const mx=Math.max(...days.map(d=>d.c)); days=days.filter(d=>d.c===mx); title=['Most expensive day'];
   }
-  if(/cheapest|lowest cost|lowest spend/.test(s)){
+  if(SHOW_COST&&/cheapest|lowest cost|lowest spend/.test(s)){
     const mn=Math.min(...days.map(d=>d.c)); days=days.filter(d=>d.c===mn); title=['Lowest-spend day'];
   }
 
@@ -1188,12 +1202,14 @@ function answer(q){
     const d=days[0];
     reply='<b>'+niceDate(d.d)+'</b> (day '+d.n+' of '+TOTAL_DAYS+') — '+d.phase+' phase, project <b>'+d.p+'% complete</b>. '+
       WLABEL[d.w[0]]+', '+d.w[1]+'°/'+d.w[2]+'°F. '+
-      'Crew of '+d.crew.length+' ('+d.crew.join(', ')+') worked <b>'+d.h+' hours</b> and spent <b>'+fmt$(d.c)+'</b>. '+
+      'Crew of '+d.crew.length+' ('+d.crew.join(', ')+') worked <b>'+d.h+' hours</b>'+
+      (SHOW_COST?' and spent <b>'+fmt$(d.c)+'</b>':'')+'. '+
       (photos.length? photos.length+' photo'+(photos.length>1?'s':'')+' logged — mapped to the report pane, and the day is open in the calendar.'
        :'No photos were logged.');
   } else {
     const pmax=Math.max(...days.map(d=>d.p));
-    reply='Found <b>'+days.length+' days</b> for <b>'+t+'</b>: <b>'+fmt$(cost)+'</b> spent across <b>'+hrs+' hours</b>, crew of '+crew.length+
+    reply='Found <b>'+days.length+' days</b> for <b>'+t+'</b>: '+
+      (SHOW_COST?'<b>'+fmt$(cost)+'</b> spent across ':'')+'<b>'+hrs+' hours</b>, crew of '+crew.length+
       (photos.length?', with <b>'+photos.length+' photographs</b>':'')+
       '; the project reached <b>'+pmax+'% complete</b> in this span.'+
       (progNote?' '+progNote:'')+
@@ -1225,6 +1241,16 @@ SUGGESTIONS.slice(0,4).forEach(t=>{
 });
 
 /* ============ INIT ============ */
+if(!CAN_EDIT){ $('#uplBtn').style.display='none'; }
+if(REMOTE && ROLE==='owner'){
+  try{ const pk=sessionStorage.getItem('mand_pending_key');
+    if(pk){ localStorage.setItem('mand_upload_key',pk); uploadKey=pk; } }catch(e){}
+}
+try{ sessionStorage.removeItem('mand_pending_key'); }catch(e){}
+if(REMOTE && ROLE!=='owner'){
+  const f=document.querySelector('footer');
+  if(f) f.insertAdjacentHTML('beforeend',' <a href="/owner" style="color:var(--accent-ink)">Owner sign-in</a>');
+}
 const jobSel=$('#jobSel'), curJob=JOBS.find(j=>j.id===CURRENT_JOB)||JOBS[0];
 JOBS.forEach(j=>{ const o=document.createElement('option'); o.value=j.id; o.textContent=j.name;
   if(j.id===CURRENT_JOB) o.selected=true; jobSel.appendChild(o); });

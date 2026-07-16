@@ -165,7 +165,7 @@ head = ''.join(c if ord(c) < 128 else '&#%d;' % ord(c) for c in head)
 script = ''.join(c if ord(c) < 128 else '\\u%04x' % ord(c) for c in script)
 out = head + script
 assert '__PHOTO_DATA__' in out and '__DAYS_DATA__' in out
-assert '__JOBS_DATA__' in out and '__CURRENT_JOB__' in out
+assert '__JOBS_DATA__' in out and '__CURRENT_JOB__' in out and '__ROLE__' in out
 open(OUT, 'w').write(out)
 import os
 print('wrote', OUT, os.path.getsize(OUT), 'bytes,', subs, 'sections swapped')

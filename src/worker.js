@@ -12,6 +12,7 @@ export default {
       if (req.method === 'GET' && p.startsWith('/img/')) return img(env, decodeURIComponent(p.slice(5)), req);
       if (req.method === 'POST' && p === '/api/unlock') return unlock(req, env);
       if (req.method === 'GET' && p === '/export') return exportDoc(req, env, url);
+      if (req.method === 'GET' && p === '/owner') return gatePage({ id: '', name: 'Owner sign-in' }, false, true);
       if (req.method === 'POST' && p === '/api/photos') return upload(req, env);
       if (req.method === 'POST' && p === '/api/day') return upsertDay(req, env);
       if (req.method === 'POST' && p === '/api/day-notes') return dayNotes(req, env);
@@ -40,8 +41,13 @@ async function viewAllowed(req, job) {
   if (!job || !job.view_key) return true;
   return cookieVal(req, 'vk_' + job.id) === await sha(job.id + ':' + job.view_key);
 }
+// owner: master password (the UPLOAD_KEY) entered once -> vko cookie -> every job, full data
+async function isOwnerReq(req, env) {
+  if (!env.UPLOAD_KEY) return false;
+  return cookieVal(req, 'vko') === await sha('owner:' + env.UPLOAD_KEY);
+}
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-function gatePage(job, err) {
+function gatePage(job, err, ownerMode) {
   return new Response(`<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mand Restoration — Private Job</title><style>
@@ -59,19 +65,31 @@ button{width:100%;padding:10px;background:#D96B1F;color:#fff;border:0;border-rad
 a{color:#A44F12;font-size:12.5px}</style></head><body>
 <div class="card">
 <h1>MAND <span>RESTORATION</span></h1>
-<p><b>${esc(job.name)}</b> — this job’s photo log is private. Enter the passcode from Mand Restoration to view it.</p>
+${ownerMode
+  ? `<p><b>Owner sign-in</b> — enter the owner master password for full access to every job, including costs and change orders.</p>`
+  : `<p><b>${esc(job.name)}</b> — this job’s photo log is private. Enter the passcode from Mand Restoration to view it.</p>`}
 ${err ? '<p class="err">That passcode wasn’t right — please try again.</p>' : ''}
-<form method="POST" action="/api/unlock">
+<form method="POST" action="/api/unlock"
+  onsubmit="try{sessionStorage.setItem('mand_pending_key',this.code.value)}catch(e){}">
 <input type="hidden" name="job" value="${esc(job.id)}">
-<input name="code" type="password" placeholder="Passcode" autofocus autocomplete="off">
-<button type="submit">View job</button>
+<input name="code" type="password" placeholder="${ownerMode ? 'Owner password' : 'Passcode'}" autofocus autocomplete="off">
+<button type="submit">${ownerMode ? 'Sign in as owner' : 'View job'}</button>
 </form>
-<p style="margin-top:14px"><a href="/?job=herron">See a sample project instead</a></p>
+<p style="margin-top:14px">${ownerMode ? '<a href="/">Back to the site</a>' : '<a href="/?job=herron">See a sample project instead</a> · <a href="/owner">Owner sign-in</a>'}</p>
 </div></body></html>`, { status: err ? 401 : 200, headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
 }
 async function unlock(req, env) {
   const form = await req.formData();
   const jobId = String(form.get('job') || ''), code = String(form.get('code') || '').trim();
+  // the owner master password opens any job with full data
+  if (env.UPLOAD_KEY && code === env.UPLOAD_KEY) {
+    const tok = await sha('owner:' + env.UPLOAD_KEY);
+    return new Response(null, { status: 302, headers: {
+      location: jobId ? '/?job=' + encodeURIComponent(jobId) : '/',
+      'set-cookie': `vko=${tok}; Path=/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax`,
+    } });
+  }
+  if (!jobId) return gatePage({ id: '', name: 'Owner sign-in' }, true, true);
   const job = await env.DB.prepare('SELECT id,name,view_key FROM jobs WHERE id=?').bind(jobId).first();
   if (!job) return json({ error: 'unknown job' }, 404);
   if (!job.view_key || code !== job.view_key) return gatePage(job, true);
@@ -93,9 +111,15 @@ const sanitizeCustomTags = (t) => JSON.stringify(
 
 async function page(env, jobParam, req) {
   const jobs = (await env.DB.prepare('SELECT id,name,address,view_key FROM jobs ORDER BY sort').all()).results;
+  const owner = await isOwnerReq(req, env);
   const jobId = jobs.some(j => j.id === jobParam) ? jobParam : jobs[0].id;
   const jobRow = jobs.find(j => j.id === jobId);
-  if (!(await viewAllowed(req, jobRow))) return gatePage(jobRow, false);
+  if (!owner && !(await viewAllowed(req, jobRow))) return gatePage(jobRow, false);
+  // job selector: owner sees every job; a client sees only jobs they can view
+  const visJobs = [];
+  for (const j of jobs) {
+    if (owner || await viewAllowed(req, j)) visJobs.push({ id: j.id, name: j.name, address: j.address });
+  }
   const tplRes = await env.ASSETS.fetch('https://assets.local/template.html');
   let tpl = await tplRes.text();
   const days = (await env.DB.prepare('SELECT * FROM days WHERE job=? ORDER BY d').bind(jobId).all()).results;
@@ -105,10 +129,11 @@ async function page(env, jobParam, req) {
   const DAYS = days.map(x => ({
     d: x.d, n: x.n, phase: x.phase,
     w: [x.weather_cond, x.weather_hi, x.weather_lo],
-    h: x.hours, c: x.cost, crew: JSON.parse(x.crew), notes: x.notes, p: x.pct, ns: x.next_steps || '',
+    // owner-only data never leaves the server for clients: costs, change orders, opportunities
+    h: x.hours, c: owner ? x.cost : 0, crew: JSON.parse(x.crew), notes: x.notes, p: x.pct, ns: x.next_steps || '',
     mat: parseArr(x.materials), ct: parseArr(x.custom_tags), cu: x.custom || '',
-    iss: x.issues || '', co: x.change_order || '', suc: x.successes || '',
-    fal: x.failures || '', rsk: x.risks || '', opp: x.opportunities || '',
+    iss: x.issues || '', co: owner ? (x.change_order || '') : '', suc: x.successes || '',
+    fal: x.failures || '', rsk: x.risks || '', opp: owner ? (x.opportunities || '') : '',
     ph: (byDay[x.d] || []).map(ph => {
       let tags; try { tags = JSON.parse(ph.tags); } catch { tags = []; }
       return [ph.id, ph.caption, tags, ph.uploaded_by === 'seed' ? 0 : 1, ph.description || ''];
@@ -118,8 +143,9 @@ async function page(env, jobParam, req) {
   for (const ph of photos) PHOTOS[ph.id] = { src: '/img/' + ph.id };
   tpl = tpl.replace('__PHOTO_DATA__', () => JSON.stringify(PHOTOS))
            .replace('__DAYS_DATA__', () => JSON.stringify(DAYS))
-           .replace('__JOBS_DATA__', () => JSON.stringify(jobs.map(j => ({ id: j.id, name: j.name, address: j.address }))))
-           .replace('__CURRENT_JOB__', () => jobId);
+           .replace('__JOBS_DATA__', () => JSON.stringify(visJobs))
+           .replace('__CURRENT_JOB__', () => jobId)
+           .replace('__ROLE__', () => owner ? 'owner' : 'client');
   return new Response(tpl, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
 }
 
@@ -128,7 +154,7 @@ async function img(env, id, req) {
     'SELECT p.r2_key, p.content_type, j.id AS jid, j.view_key FROM photos p LEFT JOIN jobs j ON j.id = p.job WHERE p.id=?'
   ).bind(id).first();
   if (!row) return new Response('Not found', { status: 404 });
-  if (row.view_key && !(await viewAllowed(req, { id: row.jid, view_key: row.view_key })))
+  if (row.view_key && !(await viewAllowed(req, { id: row.jid, view_key: row.view_key })) && !(await isOwnerReq(req, env)))
     return new Response('This photo belongs to a private job', { status: 403 });
   const obj = await env.PHOTOS_BUCKET.get(row.r2_key);
   if (!obj) return new Response('Photo file missing from storage', { status: 404 });
@@ -214,10 +240,14 @@ async function exportDoc(req, env, url) {
   const d = url.searchParams.get('d') || '';
   const job = await env.DB.prepare('SELECT * FROM jobs WHERE id=?').bind(jobId).first();
   if (!job) return new Response('Unknown job', { status: 404 });
-  if (!(await viewAllowed(req, job)) && !authed(req, env))
+  const owner = (await isOwnerReq(req, env)) || authed(req, env);
+  if (!owner && !(await viewAllowed(req, job)))
     return new Response('This job is private — unlock it in the app first', { status: 403 });
   const day = await env.DB.prepare('SELECT * FROM days WHERE job=? AND d=?').bind(jobId, d).first();
   if (!day) return new Response('No day log for ' + d, { status: 404 });
+  if (!owner) { // client export: no costs, no change orders, no opportunities
+    day.cost = 0; day.change_order = ''; day.opportunities = '';
+  }
   const cum = await env.DB.prepare('SELECT SUM(cost) c, SUM(hours) h, COUNT(*) n FROM days WHERE job=? AND d<=?')
     .bind(jobId, d).first();
   const total = await env.DB.prepare('SELECT MAX(n) t FROM days WHERE job=?').bind(jobId).first();
@@ -233,7 +263,7 @@ async function exportDoc(req, env, url) {
     const obj = await env.PHOTOS_BUCKET.get(p.r2_key);
     if (obj) photos.push({ ...p, bytes: new Uint8Array(await obj.arrayBuffer()) });
   }
-  const doc = buildStatusDoc({ job, day, cum: { c: cum.c || 0, h: cum.h || 0, n: cum.n || 0 },
+  const doc = buildStatusDoc({ job, day, cum: { c: owner ? (cum.c || 0) : 0, h: cum.h || 0, n: cum.n || 0 },
     totalDays: (total && total.t) || day.n, photos, preparedBy: 'Jeremy Mand, Mand Restoration' });
   const b64 = await Packer.toBase64String(doc);
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
