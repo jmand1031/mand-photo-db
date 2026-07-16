@@ -295,6 +295,8 @@
       <div class="card-h">
         <span class="t disp">Site Calendar</span>
         <button class="upl-btn" id="uplBtn" type="button" title="Photos are sorted onto the calendar by the date they were taken">&#65291; Upload photos</button>
+        <button class="upl-btn" id="addDayBtn" type="button" hidden
+          title="Create or update a day log without photos">&#65291; Add day</button>
         <input type="file" id="uplInput" accept="image/*" multiple hidden>
         <div class="cal-nav" style="margin-left:auto">
           <button id="prevM" aria-label="Previous month">&#8249;</button>
@@ -782,14 +784,17 @@ function collectMats(){
     .map(r=>({n:r.querySelector('.dfm-n').value.trim(), q:r.querySelector('.dfm-q').value.trim()}))
     .filter(m=>m.n);
 }
-function openDayForm(day, count, rec, suggest){
+function openDayForm(day, count, rec, suggest, editableDate){
   return new Promise(res=>{
     const dlg=$('#dayForm'), form=$('#dayFormForm');
     const mats=$('#dfMats'); mats.innerHTML='';
     ((rec&&rec.mat&&rec.mat.length)?rec.mat:[{n:'',q:''}]).forEach(m=>mats.appendChild(matRow(m.n,m.q)));
-    $('#dfTitle').textContent='Day log \u2014 '+niceDate(day);
+    $('#dfTitle').textContent=(editableDate?'Add / update a day log':'Day log \u2014 '+niceDate(day));
     $('#dfJob').value=(JOBS.find(j=>j.id===CURRENT_JOB)||{name:CURRENT_JOB}).name;
-    $('#dfDate').value=day;
+    const dd=$('#dfDate');
+    dd.type=editableDate?'date':'text';
+    dd.disabled=!editableDate;
+    dd.value=day;
     $('#dfCrew').value=rec?rec.crew.join(', '):'Jeremy';
     $('#dfHours').value=rec&&rec.h?rec.h:8;
     $('#dfCost').value=rec&&rec.c?rec.c:'';
@@ -809,6 +814,7 @@ function openDayForm(day, count, rec, suggest){
     const done=v=>{ dlg.hidden=true; form.onsubmit=null; $('#dfCancel').onclick=null; res(v); };
     $('#dfCancel').onclick=()=>done(null);
     form.onsubmit=e=>{ e.preventDefault(); done({
+      day:$('#dfDate').value,
       crew:$('#dfCrew').value, hours:+$('#dfHours').value||0, cost:+$('#dfCost').value||0,
       weather_cond:$('#dfWeather').value, weather_hi:+$('#dfHi').value||0, weather_lo:+$('#dfLo').value||0,
       notes:$('#dfNotes').value.trim(), next_steps:$('#dfNext').value.trim(), pct:+$('#dfPct').value||0,
@@ -844,6 +850,25 @@ async function editDayLog(){
   botReply('Day log for <b>'+niceDate(selected)+'</b> saved to the shared database.');
 }
 $('#dayEdit').addEventListener('click',()=>editDayLog());
+
+/* ---- owner: add a brand-new day (date picker, no photos needed) ---- */
+async function addDayLog(){
+  if(!CAN_EDIT || !needKey()) return;
+  const today=fmtISO(new Date());
+  const meta=await openDayForm(today, 0, dayMap[today]||null, '', true);
+  if(!meta) return;
+  const day=meta.day;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)){ alert('Pick a date for the day log.'); return; }
+  let res;
+  try{ res=await fetch('/api/day',{method:'POST',
+    headers:{authorization:'Bearer '+uploadKey,'content-type':'application/json'},
+    body:JSON.stringify(Object.assign({job:CURRENT_JOB,d:day},meta))}); }
+  catch(e){ alert('Save failed - check your connection.'); return; }
+  if(res.status===401){ dropKey(); alert('That key was rejected - try again.'); return; }
+  if(!res.ok){ alert('Could not save the day log.'); return; }
+  location.href='/?job='+encodeURIComponent(CURRENT_JOB);
+}
+$('#addDayBtn').addEventListener('click',()=>addDayLog());
 
 /* ---- click-to-edit site notes & custom tags (shared database, owner key) ---- */
 function editSiteNotes(r){
@@ -1171,14 +1196,23 @@ SUGGESTIONS.slice(0,4).forEach(t=>{
 
 /* ============ INIT ============ */
 if(!CAN_EDIT){ $('#uplBtn').style.display='none'; }
+$('#addDayBtn').hidden=!CAN_EDIT;
 if(REMOTE && ROLE==='owner'){
   try{ const pk=sessionStorage.getItem('mand_pending_key');
     if(pk){ localStorage.setItem('mand_upload_key',pk); uploadKey=pk; } }catch(e){}
 }
 try{ sessionStorage.removeItem('mand_pending_key'); }catch(e){}
 if(REMOTE && ROLE!=='owner'){
+  const hp=document.querySelector('.head-proj');
+  if(hp) hp.insertAdjacentHTML('beforeend',
+    '<a href="/owner" class="upl-btn" style="text-decoration:none;margin-left:0">Owner sign-in</a>');
   const f=document.querySelector('footer');
   if(f) f.insertAdjacentHTML('beforeend',' <a href="/owner" style="color:var(--accent-ink)">Owner sign-in</a>');
+}
+if(REMOTE && ROLE==='owner'){
+  const hp=document.querySelector('.head-proj');
+  if(hp) hp.insertAdjacentHTML('beforeend',
+    '<span class="mono" style="font-size:11px;color:var(--accent-ink);border:1px solid var(--accent);border-radius:6px;padding:2px 8px">OWNER</span>');
 }
 const jobSel=$('#jobSel'), curJob=JOBS.find(j=>j.id===CURRENT_JOB)||JOBS[0];
 JOBS.forEach(j=>{ const o=document.createElement('option'); o.value=j.id; o.textContent=j.name;
