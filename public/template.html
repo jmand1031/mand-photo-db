@@ -73,9 +73,15 @@
 
   .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;
     box-shadow:var(--shadow);overflow:hidden;}
-  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
   .card-h .t{font-size:15px;letter-spacing:.06em;}
   .card-h .sub{color:var(--muted);font-size:12px;margin-left:auto;}
+  @media (max-width:560px){
+    .card-h{gap:8px;padding:10px 12px}
+    .card-h .sub{flex-basis:100%;margin-left:0;order:9}
+    .upl-btn{padding:6px 10px;font-size:12px}
+    .head-proj{flex-wrap:wrap}
+  }
   .card-b{padding:16px;}
 
   .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;}
@@ -456,7 +462,7 @@ const TOTAL_DAYS = DAYS.length ? Math.max.apply(null, DAYS.map(x=>x.n)) : 90;
 const allPhotos = () => DAYS.flatMap(day => day.ph.map(p=>({day,img:p[0],cap:p[1],tags:p[2],up:p[3]||0,desc:p[4]||''})));
 
 /* ============ STATE ============ */
-let selected = DAYS[0].d;
+let selected = DAYS[DAYS.length-1].d;   // open on the most recent logged day
 let curMonth = parseD(selected).getMonth();
 let highlight = new Set();  // dates matched by assistant
 
@@ -495,6 +501,15 @@ function renderCal(){
     g.appendChild(cell);
   }
 }
+
+$('#prevM').addEventListener('click',()=>{
+  const i=MONTHS_AVAIL.indexOf(curMonth);
+  if(i>0){ curMonth=MONTHS_AVAIL[i-1]; renderCal(); }
+});
+$('#nextM').addEventListener('click',()=>{
+  const i=MONTHS_AVAIL.indexOf(curMonth);
+  if(i<MONTHS_AVAIL.length-1){ curMonth=MONTHS_AVAIL[i+1]; renderCal(); }
+});
 
 /* ============ DAY DETAIL ============ */
 function selectDay(key, scroll){
